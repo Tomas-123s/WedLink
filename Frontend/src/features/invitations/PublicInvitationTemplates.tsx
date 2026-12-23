@@ -17,7 +17,9 @@ export interface InvitationTemplateProps {
 
 export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, retryGuestInteractions, previewMode = false }: InvitationTemplateProps) {
   const pageRef = useRef<HTMLElement>(null)
+  const musicAudioRef = useRef<HTMLAudioElement>(null)
   const [activeScene, setActiveScene] = useState(0)
+  const [musicPlaying, setMusicPlaying] = useState(false)
   const [memoriesOpen, setMemoriesOpen] = useState(false)
   const [memoryPage, setMemoryPage] = useState(0)
   const [selectedMemory, setSelectedMemory] = useState<(typeof gallery)[number] | null>(null)
@@ -26,6 +28,9 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
   const birthdayAge = typeof item.customizations?.birthdayAge === 'string' ? item.customizations.birthdayAge.trim() : ''
   const childPhoto = item.media.find((media) => media.mediaType === 'Image')
   const enabledKeys = new Set(item.features.filter((feature) => feature.isEnabled).map((feature) => feature.key))
+  const birthdayMusicUrl = guests?.musicEnabled && guests.musicUrl
+    ? guests.musicUrl
+    : enabledKeys.has('music') ? item.media.find((media) => media.mediaType === 'Audio')?.url : undefined
   const gallery = enabledKeys.has('gallery') ? item.media.filter((media) => media.mediaType === 'Image') : []
   const postEventMessage = typeof item.customizations?.countdown === 'string' ? item.customizations.countdown.trim() : ''
   const missionDate = item.weddingDateTimeLocal
@@ -111,6 +116,9 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
   }, [])
 
   function continueStory() {
+    if (birthdayMusicUrl && musicAudioRef.current) {
+      void musicAudioRef.current.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false))
+    }
     window.scrollTo({
       top: window.scrollY + window.innerHeight,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -124,11 +132,26 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
+  function toggleBirthdayMusic() {
+    const audio = musicAudioRef.current
+    if (!audio) return
+    if (audio.paused) {
+      void audio.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false))
+    } else {
+      audio.pause()
+      setMusicPlaying(false)
+    }
+  }
+
   return <main className="birthday-opening" dir="rtl" aria-label="رحلة دعوة عيد الميلاد" ref={pageRef}>
+    {birthdayMusicUrl && <>
+      <audio aria-hidden="true" loop onPause={() => setMusicPlaying(false)} onPlay={() => setMusicPlaying(true)} preload="none" ref={musicAudioRef} src={birthdayMusicUrl} tabIndex={-1} />
+      <button aria-pressed={musicPlaying} className="birthday-music-toggle" onClick={toggleBirthdayMusic} type="button">{musicPlaying ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى'} <span aria-hidden="true">{musicPlaying ? 'Ⅱ' : '♫'}</span></button>
+    </>}
     <div className="birthday-story">
     <div className="birthday-story__stage" aria-label="مشاهد الرحلة">
     <section className={`birthday-scene birthday-scene--city${activeScene === 0 ? ' is-active' : ''}`} aria-labelledby="birthday-opening-title" aria-hidden={activeScene !== 0} inert={activeScene !== 0}>
-      <img className="birthday-scene__image" src="/assets/birthday/city.png" alt="مقر Baby Corp وسط المدينة" fetchPriority="high" />
+      <img className="birthday-scene__image" src="/assets/birthday/city.jpg" alt="مقر Baby Corp وسط المدينة" fetchPriority="high" />
       <div className="birthday-scene__shade" />
       <div className="birthday-scene__copy birthday-scene__copy--intro">
         <p className="birthday-scene__eyebrow">Baby Corp · دعوة خاصة</p>
@@ -139,7 +162,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       <span className="birthday-scene__number" aria-hidden="true">01 / 08</span>
     </section>
     <section className={`birthday-scene birthday-scene--building${activeScene === 1 ? ' is-active' : ''}`} aria-labelledby="birthday-building-title" aria-hidden={activeScene !== 1} inert={activeScene !== 1}>
-      <img className="birthday-scene__image" src="/assets/birthday/building.png" alt="المدخل الكبير لمقر Baby Corp" loading="lazy" />
+      <img className="birthday-scene__image" src="/assets/birthday/building.jpg" alt="المدخل الكبير لمقر Baby Corp" loading="lazy" />
       <div className="birthday-scene__shade" />
       <div className="birthday-scene__copy birthday-scene__copy--building" data-birthday-reveal>
         <p className="birthday-scene__eyebrow">Baby Corp Headquarters</p>
@@ -149,7 +172,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       <span className="birthday-scene__number" aria-hidden="true">02 / 08</span>
     </section>
     <section className={`birthday-scene birthday-scene--office${activeScene === 2 ? ' is-active' : ''}`} aria-labelledby="birthday-office-title" aria-hidden={activeScene !== 2} inert={activeScene !== 2}>
-      <img className="birthday-scene__image" src="/assets/birthday/office.png" alt="المكتب التنفيذي في Baby Corp" loading="lazy" />
+      <img className="birthday-scene__image" src="/assets/birthday/office.jpg" alt="المكتب التنفيذي في Baby Corp" loading="lazy" />
       <div className="birthday-scene__shade birthday-scene__shade--office" />
       <div className="birthday-scene__copy birthday-scene__copy--office" data-birthday-reveal>
         <p className="birthday-scene__eyebrow">المكتب التنفيذي · المقعد محجوز لصاحب اليوم</p>
@@ -160,11 +183,11 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
         </article>
       </div>
       <div className="little-boss__sequence" aria-hidden="true">
-        <img className="little-boss__chair" src="/assets/birthday/little-boss-chair.png" alt="" />
+        <img className="little-boss__chair" src="/assets/birthday/little-boss-chair.jpg" alt="" />
         <div className="little-boss__art">
         <img className="little-boss__frame-art" src="/assets/birthday/little-boss-frame.png" alt="" />
         {childPhoto && <img className="little-boss__portrait" src={childPhoto.url} alt={`صورة ${birthdayName || 'صاحب عيد الميلاد'}`} />}
-        <img className="little-boss__screen-art" src="/assets/birthday/little-boss-screen.png" alt="" />
+        <img className="little-boss__screen-art" src="/assets/birthday/little-boss-screen.jpg" alt="" />
         <div className="little-boss__announcement" dir="ltr">
           <p>THE BOSS IS TURNING {birthdayAge || '…'}!</p>
           <h2 id="little-boss-title" dir="auto">{birthdayName || 'اسم صاحب عيد الميلاد'}</h2>
@@ -176,10 +199,10 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     </section>
     <section className={`birthday-scene birthday-scene--mission${activeScene === 3 ? ' is-active' : ''}`} aria-labelledby="birthday-mission-title" aria-hidden={activeScene !== 3} inert={activeScene !== 3}>
       <div className="mission-sequence">
-        <img className="mission-sequence__folder" src="/assets/birthday/mission-secret-folder.png" alt="" aria-hidden="true" loading="lazy" />
-        <img className="mission-sequence__envelope" src="/assets/birthday/mission-opening-envelope.png" alt="" aria-hidden="true" loading="lazy" />
+        <img className="mission-sequence__folder" src="/assets/birthday/mission-secret-folder.jpg" alt="" aria-hidden="true" loading="lazy" />
+        <img className="mission-sequence__envelope" src="/assets/birthday/mission-opening-envelope.jpg" alt="" aria-hidden="true" loading="lazy" />
         <div className="mission-details-art">
-          <img className="mission-details-art__image" src="/assets/birthday/mission-details.png" alt="" aria-hidden="true" loading="lazy" />
+          <img className="mission-details-art__image" src="/assets/birthday/mission-details.jpg" alt="" aria-hidden="true" loading="lazy" />
           <div className="mission-details-art__values" dir="rtl">
             {missionDate && <p className="mission-details-art__date">{missionDate}</p>}
             {missionTime && <p className="mission-details-art__time">{missionTime}</p>}
@@ -195,7 +218,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     </section>
     <section className={`birthday-scene birthday-scene--countdown${activeScene === 4 ? ' is-active' : ''}`} aria-labelledby="birthday-celebration-title" aria-hidden={activeScene !== 4} inert={activeScene !== 4}>
       <div className="celebration-reveal">
-        <img className="celebration-reveal__world" src="/assets/birthday/birthday-celebration.png" alt="" aria-hidden="true" loading="lazy" />
+        <img className="celebration-reveal__world" src="/assets/birthday/birthday-celebration.jpg" alt="" aria-hidden="true" loading="lazy" />
         <div className="celebration-reveal__text-mask" aria-hidden="true" />
         <div className="celebration-reveal__particles" aria-hidden="true"><i /><i /><i /><i /><i /></div>
         <div className="celebration-reveal__copy" dir="ltr">
@@ -206,7 +229,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
         </div>
       </div>
       <div className="countdown-display">
-        <img className="countdown-display__screen" src="/assets/birthday/birthday-countdown.png" alt="" aria-hidden="true" loading={activeScene === 4 ? 'eager' : 'lazy'} fetchPriority={activeScene === 4 ? 'high' : undefined} />
+        <img className="countdown-display__screen" src="/assets/birthday/birthday-countdown.jpg" alt="" aria-hidden="true" loading={activeScene === 4 ? 'eager' : 'lazy'} fetchPriority={activeScene === 4 ? 'high' : undefined} />
         {enabledKeys.has('countdown')
           ? <InvitationCountdown dateTime={item.weddingDateTimeLocal} timeZone={item.timeZoneId} postEventMessage={postEventMessage} eventKind="birthday" cinematic />
           : <div className="countdown-display__placeholder-cover" aria-hidden="true"><i /><i /><i /><i /></div>}
@@ -214,7 +237,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       <span className="birthday-scene__number" aria-hidden="true">05 / 08</span>
     </section>
     <section className={`birthday-scene birthday-scene--memories${activeScene === 5 ? ' is-active' : ''}${memoriesOpen ? ' is-album-open' : ''}`} aria-labelledby="birthday-memories-title" aria-hidden={activeScene !== 5} inert={activeScene !== 5}>
-      <img className="birthday-scene__image memories-scene__wall" src="/assets/birthday/boss-memories-wall.png" alt="" aria-hidden="true" loading={activeScene === 5 ? 'eager' : 'lazy'} />
+      <img className="birthday-scene__image memories-scene__wall" src="/assets/birthday/boss-memories-wall.jpg" alt="" aria-hidden="true" loading={activeScene === 5 ? 'eager' : 'lazy'} />
       <div className="memories-scene__shade" />
       <div className={`memories-book${memoriesOpen ? ' is-open' : ''}`} onTouchStart={(event) => { memoryTouchStart.current = event.touches[0]?.clientX ?? null }} onTouchEnd={(event) => {
         if (memoryTouchStart.current === null || !memoriesOpen) return
@@ -224,7 +247,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       }}>
         <div className="memories-book__back-cover" aria-hidden="true" />
         <div className="memories-book__pages" aria-hidden="true"><i className="memories-book__page memories-book__page--left" /><i className="memories-book__page memories-book__page--right" /><i className="memories-book__page-layer memories-book__page-layer--one" /><i className="memories-book__page-layer memories-book__page-layer--two" /></div>
-        <img className="memories-book__open-art" src="/assets/birthday/boss-memories-album.png" alt="" aria-hidden="true" />
+        <img className="memories-book__open-art" src="/assets/birthday/boss-memories-album.jpg" alt="" aria-hidden="true" />
         <div className="memories-book__sample-covers" aria-hidden="true"><i /><i /><i /><i /></div>
         <div className={`memories-book__photos${memoriesOpen ? ' is-open' : ''}`} key={memoryPage} aria-live="polite">
           {gallery.length ? gallery.slice(memoryPage, memoryPage + 4).map((photo, index) => <button className={`memories-book__photo memories-book__photo--${index + 1}`} key={photo.mediaId} onClick={() => setSelectedMemory(photo)} type="button" aria-label={`عرض صورة ${index + 1 + memoryPage}`}>
@@ -232,7 +255,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
           </button>) : <p className="memories-book__empty">THE BOSS'S STORY IS WAITING...</p>}
         </div>
         <button className="memories-book__cover" type="button" aria-label={memoriesOpen ? 'الألبوم مفتوح' : 'افتح ألبوم الذكريات'} aria-expanded={memoriesOpen} onClick={() => setMemoriesOpen(true)}>
-          <img src="/assets/birthday/boss-memories-cover.png" alt="" draggable="false" />
+          <img src="/assets/birthday/boss-memories-cover.jpg" alt="" draggable="false" />
         </button>
       </div>
       <h2 id="birthday-memories-title" className="memories-scene__title">THE BOSS'S MEMORIES</h2>
@@ -253,7 +276,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     </section>
     <section className={`birthday-scene birthday-scene--finale${activeScene === 7 ? ' is-active' : ''}`} aria-labelledby="birthday-finale-title" aria-hidden={activeScene !== 7} inert={activeScene !== 7}>
       <div className="birthday-finale__art">
-        <img className="birthday-finale__image" src="/assets/birthday/birthday-mission-complete.png" alt="" aria-hidden="true" loading={activeScene === 7 ? 'eager' : 'lazy'} />
+        <img className="birthday-finale__image" src="/assets/birthday/birthday-mission-complete.jpg" alt="" aria-hidden="true" loading={activeScene === 7 ? 'eager' : 'lazy'} />
         <h2 id="birthday-finale-title" className="birthday-finale__sr-title">اكتملت المهمة — عيد ميلاد سعيد {birthdayName}</h2>
         <p className="birthday-finale__age" dir="auto" aria-label={`العمر ${birthdayAge || 'غير محدد'}`}>{birthdayAge || '…'}</p>
         <p className="birthday-finale__name" dir="auto">{birthdayName || 'صاحب عيد الميلاد'}</p>
@@ -682,8 +705,8 @@ function BirthdayWishesMailroom({ slug, data, previewMode = false, loadError, on
   }
 
   return <div className={`birthday-wishes${delivered ? ' has-delivery' : ''}`}>
-    <img className="birthday-wishes__background" src="/assets/birthday/birthday-wishes-mailbox.png" alt="" aria-hidden="true" loading="eager" />
-    <img className="birthday-wishes__delivery-scene" src="/assets/birthday/birthday-wishes-delivery.png" alt="" aria-hidden="true" />
+    <img className="birthday-wishes__background" src="/assets/birthday/birthday-wishes-mailbox.jpg" alt="" aria-hidden="true" loading="eager" />
+    <img className="birthday-wishes__delivery-scene" src="/assets/birthday/birthday-wishes-delivery.jpg" alt="" aria-hidden="true" />
     <div className="birthday-wishes__shade" />
     <div className="birthday-wishes__envelope-flight" aria-hidden="true"><span>♛</span></div>
     <div className="birthday-wishes__sparkles" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
@@ -706,7 +729,7 @@ function BirthdayWishesMailroom({ slug, data, previewMode = false, loadError, on
     {panel === 'compose' && <div className="birthday-wishes__modal" role="dialog" aria-modal="true" aria-labelledby="birthday-wishes-compose-title" onClick={() => setPanel(null)}>
       <button className="birthday-wishes__close" type="button" aria-label="Close letter" onClick={() => setPanel(null)}>×</button>
       <div className="birthday-wishes__letter-art" onClick={(event) => event.stopPropagation()}>
-        <img src="/assets/birthday/birthday-wishes-letter.png" alt="" aria-hidden="true" />
+        <img src="/assets/birthday/birthday-wishes-letter.jpg" alt="" aria-hidden="true" />
         <form className="birthday-wishes__form" onSubmit={sendWish}>
           <h3 id="birthday-wishes-compose-title">WRITE A WISH</h3>
           <label htmlFor="birthday-wish-sender">Your name</label>
@@ -731,7 +754,7 @@ function BirthdayWishesMailroom({ slug, data, previewMode = false, loadError, on
     {panel === 'letter' && selectedWish && <div className="birthday-wishes__modal" role="dialog" aria-modal="true" aria-labelledby="birthday-wishes-letter-title" onClick={() => { setPanel('received'); setSelectedWish(null) }}>
       <button className="birthday-wishes__close" type="button" aria-label="Close wish" onClick={() => { setPanel('received'); setSelectedWish(null) }}>×</button>
       <article className="birthday-wishes__opened-letter" onClick={(event) => event.stopPropagation()}>
-        <img src="/assets/birthday/birthday-wishes-letter.png" alt="" aria-hidden="true" />
+        <img src="/assets/birthday/birthday-wishes-letter.jpg" alt="" aria-hidden="true" />
         <div className="birthday-wishes__letter-copy"><h3 id="birthday-wishes-letter-title">A WISH FOR THE LITTLE BOSS</h3><strong>{selectedWish.guestName || 'A FRIEND'}</strong><p>{selectedWish.message}</p><time dateTime={selectedWish.submittedAt}>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(selectedWish.submittedAt))}</time></div>
       </article>
     </div>}
