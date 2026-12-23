@@ -81,7 +81,9 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const start = story.getBoundingClientRect().top + window.scrollY
-        const sceneDistance = Math.max(1, (story.offsetHeight - window.innerHeight) / 7)
+        const scrollStops = story.querySelectorAll<HTMLElement>('.birthday-story__scroll-stop')
+        const stopDistance = scrollStops.length > 1 ? scrollStops[1].offsetTop - scrollStops[0].offsetTop : 0
+        const sceneDistance = Math.max(1, stopDistance || (story.offsetHeight - window.innerHeight) / 7)
         const progress = Math.max(0, Math.min(7, (window.scrollY - start) / Math.max(1, sceneDistance)))
         const segment = Math.min(6, Math.floor(progress))
         const fraction = progress >= 7 ? 1 : progress - segment
@@ -111,7 +113,9 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       void musicAudioRef.current.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false))
     }
     const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
-    const sceneDistance = story ? Math.max(1, (story.offsetHeight - window.innerHeight) / 7) : window.innerHeight
+    const scrollStops = story?.querySelectorAll<HTMLElement>('.birthday-story__scroll-stop')
+    const stopDistance = scrollStops && scrollStops.length > 1 ? scrollStops[1].offsetTop - scrollStops[0].offsetTop : 0
+    const sceneDistance = story ? Math.max(1, stopDistance || (story.offsetHeight - window.innerHeight) / 7) : window.innerHeight
     window.scrollTo({
       top: window.scrollY + sceneDistance,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -121,7 +125,9 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
   function continueToCountdown() {
     const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
     if (!story) return
-    const sceneDistance = Math.max(1, (story.offsetHeight - window.innerHeight) / 7)
+    const scrollStops = story.querySelectorAll<HTMLElement>('.birthday-story__scroll-stop')
+    const stopDistance = scrollStops.length > 1 ? scrollStops[1].offsetTop - scrollStops[0].offsetTop : 0
+    const sceneDistance = Math.max(1, stopDistance || (story.offsetHeight - window.innerHeight) / 7)
     window.scrollTo({ top: story.getBoundingClientRect().top + window.scrollY + sceneDistance * 4, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
