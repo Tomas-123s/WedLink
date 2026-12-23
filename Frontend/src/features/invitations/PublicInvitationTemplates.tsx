@@ -71,7 +71,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
     if (!story) return
     const scenes = Array.from(story.querySelectorAll<HTMLElement>('.birthday-scene'))
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 640px)')
     let frame = 0
     const updateStory = () => {
       cancelAnimationFrame(frame)

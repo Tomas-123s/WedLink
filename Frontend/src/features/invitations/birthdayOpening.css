@@ -852,7 +852,7 @@
 .birthday-closing a { display: inline-flex; margin-top: 26px; color: #ffdc8e; font-weight: 800; }
 
 @media (max-width: 640px) {
-  .birthday-scene { min-height: 100svh; }
+  .birthday-scene { min-height: 100svh; transition: opacity .16s ease; }
   .birthday-scene__image { object-position: 57% center; }
   .birthday-scene__shade,
   .birthday-scene__shade--office { background: linear-gradient(0deg, rgb(8 16 37 / 82%), rgb(8 16 37 / 10%) 90%); }
@@ -861,6 +861,18 @@
   .birthday-scene__copy--office { align-self: end; width: calc(100% - 40px); margin: 0; padding: 0 0 76px; }
   .birthday-scene__copy h1 { font-size: clamp(42px, 13vw, 66px); }
   .birthday-scene__copy h2 { font-size: clamp(34px, 10vw, 50px); }
+  .mission-sequence::before { position: absolute; z-index: 0; inset: -18px; background: linear-gradient(rgb(8 16 37 / 42%), rgb(8 16 37 / 56%)), url('/assets/birthday/mission-details.jpg') center / cover; content: ''; filter: blur(14px); }
+  .mission-sequence__folder,
+  .mission-sequence__envelope,
+  .mission-details-art { top: 50%; width: 100vw; height: 56.25vw; }
+  .mission-sequence__folder,
+  .mission-sequence__envelope { object-fit: contain; }
+  .mission-details-art__image { object-fit: contain; }
+  .mission-sequence__folder { animation-duration: .55s !important; }
+  .mission-sequence__envelope { animation-duration: .55s !important; animation-delay: .25s !important; }
+  .mission-details-art { animation-duration: .45s !important; animation-delay: .7s !important; }
+  .mission-sequence::after { animation-duration: .6s !important; animation-delay: .7s !important; }
+  .mission-accept { animation-duration: .4s !important; animation-delay: 1s !important; }
   .birthday-profile { gap: 12px; padding: 12px; }
   .birthday-profile__photo { flex-basis: 88px; width: 88px; height: 88px; }
   .birthday-profile__age { font-size: 14px; }
