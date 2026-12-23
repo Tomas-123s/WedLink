@@ -19,7 +19,6 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
   const pageRef = useRef<HTMLElement>(null)
   const musicAudioRef = useRef<HTMLAudioElement>(null)
   const [activeScene, setActiveScene] = useState(0)
-  const [countdownOpen, setCountdownOpen] = useState(false)
   const [musicPlaying, setMusicPlaying] = useState(false)
   const [memoriesOpen, setMemoriesOpen] = useState(false)
   const [memoryPage, setMemoryPage] = useState(0)
@@ -215,21 +214,19 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
         <img className="celebration-reveal__world" src="/assets/birthday/birthday-celebration.jpg" alt="" aria-hidden="true" loading="lazy" />
         <div className="celebration-reveal__text-mask" aria-hidden="true" />
         <div className="celebration-reveal__particles" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+        <div className="celebration-reveal__copy" dir="ltr">
+          <p>THE PARTY IS COMING!</p>
+          <h2 id="birthday-celebration-title" dir="auto">{birthdayName || 'OUR LITTLE BOSS'}</h2>
+          <strong>OUR LITTLE BOSS IS TURNING {birthdayAge || '…'}!</strong>
+          <span>Get ready for an unforgettable celebration!</span>
+        </div>
       </div>
-      <div className={`countdown-display${countdownOpen ? ' is-open' : ''}`} aria-hidden={!countdownOpen} inert={!countdownOpen}>
+      <div className="countdown-display">
         <img className="countdown-display__screen" src="/assets/birthday/birthday-countdown.jpg" alt="" aria-hidden="true" loading={activeScene === 4 ? 'eager' : 'lazy'} fetchPriority={activeScene === 4 ? 'high' : undefined} />
         {enabledKeys.has('countdown')
           ? <InvitationCountdown dateTime={item.weddingDateTimeLocal} timeZone={item.timeZoneId} postEventMessage={postEventMessage} eventKind="birthday" cinematic />
           : <div className="countdown-display__placeholder-cover" aria-hidden="true"><i /><i /><i /><i /></div>}
       </div>
-      <div className={`celebration-reveal__copy${countdownOpen ? ' is-hidden' : ''}`} dir="ltr" aria-hidden={countdownOpen} inert={countdownOpen}>
-        <p>THE PARTY IS COMING!</p>
-        <h2 id="birthday-celebration-title" dir="auto">{birthdayName || 'OUR LITTLE BOSS'}</h2>
-        <strong>OUR LITTLE BOSS IS TURNING {birthdayAge || '…'}!</strong>
-        <span>Get ready for an unforgettable celebration!</span>
-        {enabledKeys.has('countdown') && <button className="birthday-countdown-open" onClick={() => setCountdownOpen(true)} type="button">عرض العد التنازلي</button>}
-      </div>
-      {countdownOpen && <button className="birthday-countdown-close" onClick={() => setCountdownOpen(false)} type="button">العودة لتفاصيل الحفلة</button>}
       <span className="birthday-scene__number" aria-hidden="true">05 / 08</span>
     </section>
     <section className={`birthday-scene birthday-scene--memories${activeScene === 5 ? ' is-active' : ''}${memoriesOpen ? ' is-album-open' : ''}`} aria-labelledby="birthday-memories-title" aria-hidden={activeScene !== 5} inert={activeScene !== 5}>
