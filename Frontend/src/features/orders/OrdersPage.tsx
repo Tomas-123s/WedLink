@@ -184,7 +184,7 @@ export function OrdersPage() {
 
       {selectedOrder && <section className="customer-panel order-detail-panel">
         <div className="list-heading"><div><h2>الطلب #{selectedOrder.orderId}</h2><span>{selectedOrder.customerName} · {selectedOrder.templateName} · {selectedOrder.status}</span></div><button className="text-button" onClick={() => setSelectedOrder(null)} type="button">إغلاق</button></div>
-        {balanceQuery.isPending && <p role="status">جارٍ تحميل الرصيد...</p>}
+        {balanceQuery.isLoading && <p role="status">جارٍ تحميل الرصيد...</p>}
         {balanceQuery.isError && <p className="form-error" role="alert">{balanceQuery.error.message}</p>}
         {balanceQuery.data && <>
           <dl className="balance-grid"><div><dt>السعر الأساسي</dt><dd>{money(balanceQuery.data.agreedBasePrice, balanceQuery.data.currency)}</dd></div><div><dt>الإضافات</dt><dd>{money(balanceQuery.data.addOnsTotal, balanceQuery.data.currency)}</dd></div><div><dt>الإجمالي</dt><dd>{money(balanceQuery.data.totalAmount, balanceQuery.data.currency)}</dd></div><div><dt>المدفوع</dt><dd>{money(balanceQuery.data.paidAmount, balanceQuery.data.currency)}</dd></div><div><dt>المتبقي</dt><dd>{money(balanceQuery.data.balance, balanceQuery.data.currency)}</dd></div></dl>
