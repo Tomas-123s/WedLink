@@ -889,6 +889,11 @@
   .mission-details-art { animation-duration: .95s !important; animation-delay: 2.7s !important; }
   .mission-sequence::after { animation-duration: 1.2s !important; animation-delay: 2.65s !important; }
   .mission-accept { animation-duration: .65s !important; animation-delay: 3.4s !important; }
+  .birthday-scene--mission.is-active .mission-sequence__folder,
+  .birthday-scene--mission.is-active .mission-sequence__envelope { display: none; animation: none; }
+  .birthday-scene--mission.is-active .mission-details-art { opacity: 1; filter: none; animation: none; }
+  .birthday-scene--mission.is-active .mission-sequence::after { opacity: 0; animation: none; }
+  .birthday-scene--mission.is-active .mission-accept { opacity: 1; animation: none; }
   .birthday-scene--office.is-active .little-boss__sequence { animation-duration: .7s !important; animation-delay: 0s !important; }
   .birthday-scene--office.is-active .little-boss__chair { animation-duration: 1s !important; animation-delay: .25s !important; }
   .birthday-scene--office.is-active .little-boss__frame-art { animation-duration: .8s !important; animation-delay: 1.1s !important; }
