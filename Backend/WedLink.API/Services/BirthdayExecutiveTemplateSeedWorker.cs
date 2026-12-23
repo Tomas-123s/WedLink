@@ -15,6 +15,7 @@ public sealed class BirthdayExecutiveTemplateSeedWorker(
     private static readonly (string Key, string Name)[] SupportedFeatures =
     [
         ("gallery", "معرض الصور"),
+        ("music", "الموسيقى"),
         ("countdown", "العد التنازلي"),
         ("guest-messages", "رسائل التهنئة")
     ];
@@ -40,8 +41,27 @@ public sealed class BirthdayExecutiveTemplateSeedWorker(
         await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-            if (await db.TemplateVersions.AnyAsync(version => version.PackageKey == PackageKey, cancellationToken))
+            var existingVersions = await db.TemplateVersions
+                .Where(version => version.PackageKey == PackageKey)
+                .Select(version => version.TemplateVersionId)
+                .ToListAsync(cancellationToken);
+            if (existingVersions.Count > 0)
             {
+                var musicFeatureId = await db.Features.Where(feature => feature.Key == "music")
+                    .Select(feature => feature.FeatureId).SingleAsync(cancellationToken);
+                foreach (var versionId in existingVersions)
+                {
+                    if (!await db.TemplateFeatures.AnyAsync(item => item.TemplateVersionId == versionId && item.FeatureId == musicFeatureId, cancellationToken))
+                        db.TemplateFeatures.Add(new TemplateFeature
+                        {
+                            TemplateVersionId = versionId,
+                            FeatureId = musicFeatureId,
+                            IsEnabled = true,
+                            MaximumCount = 1,
+                            MaximumFileSizeMb = 20
+                        });
+                }
+                await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
                 return;
             }
@@ -88,7 +108,8 @@ public sealed class BirthdayExecutiveTemplateSeedWorker(
                 TemplateVersionId = version.TemplateVersionId,
                 FeatureId = features[feature.Key].FeatureId,
                 IsEnabled = true,
-                MaximumCount = feature.Key == "gallery" ? 12 : null
+                MaximumCount = feature.Key switch { "gallery" => 12, "music" => 1, _ => null },
+                MaximumFileSizeMb = feature.Key == "music" ? 20 : null
             }));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

@@ -267,10 +267,10 @@ export function InvitationEditor({ orderId }: { orderId: number }) {
       {(invitationQuery.data.availableMedia.length > 0 || invitationQuery.data.features.some((feature) => ['gallery', 'video'].includes(feature.key) && feature.isEnabled)) && <>
         <h3>الصور والوسائط التي ستظهر في الدعوة</h3>
         <p className="invitation-media-order-hint">حدد الملفات، ثم استخدم السهمين لترتيب الصور في المعرض.</p>
-        {invitationQuery.data.features.some((feature) => ['gallery', 'video'].includes(feature.key) && feature.isEnabled) && <div className="invitation-media-upload">
-          <label htmlFor="invitation-media-upload">{isBirthdayTemplate ? 'إضافة صورة الطفل وصور معرض الميلاد' : 'إضافة صور أو فيديوهات من جهازك'}</label>
+        {invitationQuery.data.features.some((feature) => ['gallery', 'video', 'music'].includes(feature.key) && feature.isEnabled) && <div className="invitation-media-upload">
+          <label htmlFor="invitation-media-upload">{isBirthdayTemplate ? 'إضافة صورة الطفل وصور معرض الميلاد أو أغنية' : 'إضافة صور أو فيديوهات أو أغنية من جهازك'}</label>
           {isBirthdayTemplate && <p className="form-hint">رتّب صورة الطفل أولًا؛ ستظهر صورة الضيف الأولى في المكتب، وتظهر الصور التالية في المعرض.</p>}
-          <div><input accept=".jpg,.jpeg,.png,.webp,.mp4" disabled={uploadMediaMutation.isPending || invitationQuery.data.status === 'Expired'} id="invitation-media-upload" multiple onChange={(event) => setMediaFiles(Array.from(event.target.files ?? []))} type="file" />
+          <div><input accept=".jpg,.jpeg,.png,.webp,.mp4,.mp3,.m4a,audio/mpeg,audio/mp4" disabled={uploadMediaMutation.isPending || invitationQuery.data.status === 'Expired'} id="invitation-media-upload" multiple onChange={(event) => setMediaFiles(Array.from(event.target.files ?? []))} type="file" />
             <button className="secondary-button" disabled={!mediaFiles.length || uploadMediaMutation.isPending || invitationQuery.data.status === 'Expired'} onClick={() => uploadMediaMutation.mutate()} type="button">{uploadMediaMutation.isPending ? 'جارٍ رفع الملفات...' : `رفع وإضافة${mediaFiles.length ? ` (${mediaFiles.length})` : ''}`}</button></div>
           {mediaFiles.length > 0 && <small>الملفات المختارة: {mediaFiles.map((file) => file.name).join('، ')}</small>}
           <small>تقدر تختار أكتر من ملف مرة واحدة. الصور حتى 10MB والفيديو MP4 حتى 100MB لكل ملف؛ تُطبّق حدود عدد الملفات عند حفظ الدعوة.</small>
