@@ -82,15 +82,19 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       frame = requestAnimationFrame(() => {
         const start = story.getBoundingClientRect().top + window.scrollY
         const scrollStops = story.querySelectorAll<HTMLElement>('.birthday-story__scroll-stop')
-        const stopDistance = scrollStops.length > 1 ? scrollStops[1].offsetTop - scrollStops[0].offsetTop : 0
-        const sceneDistance = Math.max(1, stopDistance || (story.offsetHeight - window.innerHeight) / 7)
-        const progress = Math.max(0, Math.min(7, (window.scrollY - start) / Math.max(1, sceneDistance)))
-        const segment = Math.min(6, Math.floor(progress))
-        const fraction = progress >= 7 ? 1 : progress - segment
-        const nextScene = progress >= 7 ? 7 : segment + 1
-        const selectedScene = reducedMotion.matches
-          ? Math.round(progress)
-          : fraction >= 0.5 ? nextScene : segment
+        let selectedScene: number
+        if (mobileViewport.matches && scrollStops.length === 8) {
+          // Snap points define the mobile scene positions. Read their actual document
+          // coordinates so browser viewport chrome and scroll snapping cannot desync them.
+          selectedScene = Array.from(scrollStops).reduce((closest, stop, index) => {
+            const distance = Math.abs(stop.getBoundingClientRect().top)
+            return distance < closest.distance ? { index, distance } : closest
+          }, { index: 0, distance: Number.POSITIVE_INFINITY }).index
+        } else {
+          const sceneDistance = Math.max(1, (story.offsetHeight - window.innerHeight) / 7)
+          const progress = Math.max(0, Math.min(7, (window.scrollY - start) / sceneDistance))
+          selectedScene = Math.round(progress)
+        }
         setActiveScene((current) => current === selectedScene ? current : selectedScene)
       })
     }
