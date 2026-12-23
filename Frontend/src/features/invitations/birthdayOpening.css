@@ -33,17 +33,18 @@
   display: grid;
   min-height: 100svh;
   min-height: 100vh;
-  opacity: var(--scene-opacity, 0);
+  opacity: 0;
   pointer-events: none;
   place-items: center;
   overflow: hidden;
   isolation: isolate;
   background: #142345;
-  transition: opacity 70ms linear;
+  transition: opacity .42s cubic-bezier(.22,.68,.23,1);
 }
 
 .birthday-scene.is-active {
   z-index: 1;
+  opacity: 1;
   pointer-events: auto;
 }
 
@@ -58,10 +59,11 @@
 .birthday-scene__image {
   z-index: 0;
   object-fit: cover;
-  transform: scale(var(--scene-scale, 1.12));
-  transition: transform 70ms linear;
-  will-change: transform;
+  transform: scale(1.06);
+  transition: transform .8s ease;
 }
+
+.birthday-scene.is-active > .birthday-scene__image { transform: scale(1); }
 
 .birthday-scene--city .birthday-scene__image { object-position: center 52%; }
 .birthday-scene--building .birthday-scene__image { object-position: center 55%; animation-delay: .12s; }
@@ -139,6 +141,8 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   letter-spacing: .16em;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .mission-sequence {
@@ -375,7 +379,7 @@
 .memories-lightbox__photo { position: absolute; top: 24%; left: 26.4%; width: 47.2%; height: 59%; object-fit: cover; object-position: center 24%; }
 .birthday-scene--memories.is-active .memories-scene__wall { animation: memories-wall-arrive 1.8s ease both; }
 .birthday-scene--memories.is-active .memories-book { animation: memories-book-arrive 1.15s cubic-bezier(.18,.72,.2,1) .4s both; }
-.birthday-scene--memories.is-active .memories-book__photo { animation: memories-photo-arrive .65s cubic-bezier(.2,.7,.2,1) calc(1.9s + var(--memory-index, 0) * .14s) both; }
+.birthday-scene--memories.is-active .memories-book__photo { animation: memories-photo-arrive .9s cubic-bezier(.2,.7,.2,1) calc(1.8s + var(--memory-index, 0) * .42s) both; }
 .memories-book__photo--1 { --memory-index: 0; }
 .memories-book__photo--2 { --memory-index: 1; }
 .memories-book__photo--3 { --memory-index: 2; }
@@ -851,8 +855,16 @@
 .birthday-closing a { display: inline-flex; margin-top: 26px; color: #ffdc8e; font-weight: 800; }
 
 @media (max-width: 640px) {
-  .birthday-scene { min-height: 100svh; transition: opacity .12s ease-out; background: #111d37; }
+  .birthday-scene { min-height: 100svh; transition: opacity .42s cubic-bezier(.22,.68,.23,1); background: #111d37; }
   .birthday-scene__image { object-fit: contain; object-position: center; transform: none !important; transition: none; }
+  .birthday-scene::before { position: absolute; z-index: 0; inset: -16px; background-position: center; background-size: cover; content: ''; filter: blur(14px) brightness(.48); opacity: .76; }
+  .birthday-scene--city::before { background-image: url('/assets/birthday/city.jpg'); }
+  .birthday-scene--building::before { background-image: url('/assets/birthday/building.jpg'); }
+  .birthday-scene--office::before { background-image: url('/assets/birthday/office.jpg'); }
+  .birthday-scene--countdown::before { background-image: url('/assets/birthday/birthday-celebration.jpg'); }
+  .birthday-scene--memories::before { background-image: url('/assets/birthday/boss-memories-wall.jpg'); }
+  .birthday-scene--wishes::before { background-image: url('/assets/birthday/birthday-wishes-mailbox.jpg'); }
+  .birthday-scene--finale::before { background-image: url('/assets/birthday/birthday-mission-complete.jpg'); }
   .birthday-scene__shade,
   .birthday-scene__shade--office { background: linear-gradient(0deg, rgb(8 16 37 / 82%), rgb(8 16 37 / 10%) 90%); }
   .birthday-scene__copy,
@@ -869,30 +881,31 @@
   .mission-details-art__image { object-fit: contain; }
   .mission-details-art__values { font-size: clamp(9px, 2.5vw, 12px); }
   .mission-details-art__place { font-size: clamp(8px, 2.2vw, 11px); }
-  .mission-sequence__folder { animation-duration: .55s !important; }
-  .mission-sequence__envelope { animation-duration: .55s !important; animation-delay: .25s !important; }
-  .mission-details-art { animation-duration: .45s !important; animation-delay: .7s !important; }
-  .mission-sequence::after { animation-duration: .6s !important; animation-delay: .7s !important; }
-  .mission-accept { animation-duration: .4s !important; animation-delay: 1s !important; }
-  .birthday-scene--office.is-active .little-boss__sequence { animation-duration: .4s !important; animation-delay: 0s !important; }
-  .birthday-scene--office.is-active .little-boss__chair { animation-duration: .45s !important; animation-delay: .1s !important; }
-  .birthday-scene--office.is-active .little-boss__frame-art { animation-duration: .4s !important; animation-delay: .35s !important; }
-  .birthday-scene--office.is-active .little-boss__portrait { animation-duration: .4s !important; animation-delay: .6s !important; }
-  .birthday-scene--office.is-active .little-boss__screen-art { animation-duration: .4s !important; animation-delay: .8s !important; }
-  .birthday-scene--office.is-active .little-boss__announcement { animation-duration: .4s !important; animation-delay: 1s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__world { animation-duration: .7s !important; animation-delay: 0s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__text-mask { animation-duration: .45s !important; animation-delay: .2s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__particles { animation-duration: .4s !important; animation-delay: .2s !important; }
-  .birthday-scene--countdown.is-active .countdown-display { animation: countdown-screen-arrive .55s ease both, countdown-screen-depart .5s ease 1s both; }
-  .birthday-scene--countdown.is-active .countdown-display__screen { animation-duration: .7s !important; animation-delay: .35s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__copy { animation-duration: .5s !important; animation-delay: .8s !important; }
-  .birthday-scene--wishes.is-active .birthday-wishes__delivery-scene { animation-duration: 1.4s !important; animation-delay: .1s !important; }
+  .mission-sequence__folder { animation-duration: 1.15s !important; }
+  .mission-sequence__envelope { animation-duration: 1.35s !important; animation-delay: 1s !important; }
+  .mission-details-art { animation-duration: .8s !important; animation-delay: 2.15s !important; }
+  .mission-sequence::after { animation-duration: 1s !important; animation-delay: 2.1s !important; }
+  .mission-accept { animation-duration: .55s !important; animation-delay: 2.75s !important; }
+  .birthday-scene--office.is-active .little-boss__sequence { animation-duration: .6s !important; animation-delay: 0s !important; }
+  .birthday-scene--office.is-active .little-boss__chair { animation-duration: .8s !important; animation-delay: .2s !important; }
+  .birthday-scene--office.is-active .little-boss__frame-art { animation-duration: .7s !important; animation-delay: .75s !important; }
+  .birthday-scene--office.is-active .little-boss__portrait { animation-duration: .7s !important; animation-delay: 1.25s !important; }
+  .birthday-scene--office.is-active .little-boss__screen-art { animation-duration: .7s !important; animation-delay: 1.8s !important; }
+  .birthday-scene--office.is-active .little-boss__announcement { animation-duration: .6s !important; animation-delay: 2.35s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__world { animation-duration: 1.2s !important; animation-delay: .2s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__text-mask { animation-duration: .7s !important; animation-delay: 1.15s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__particles { animation-duration: .6s !important; animation-delay: 1s !important; }
+  .birthday-scene--countdown.is-active .countdown-display { animation: countdown-screen-arrive .8s ease both, countdown-screen-depart .7s ease 1.65s both; }
+  .birthday-scene--countdown.is-active .countdown-display__screen { animation-duration: 1s !important; animation-delay: .9s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__copy { animation-duration: .7s !important; animation-delay: 1.7s !important; }
+  .birthday-scene--wishes.is-active .birthday-wishes__delivery-scene { animation-duration: 3.6s !important; animation-delay: .2s !important; }
   .little-boss__chair { object-fit: contain; }
   .little-boss__art { width: 100vw; height: 56.25vw; }
   .celebration-reveal,
   .countdown-display { width: 100vw; height: 56.25vw; }
+  .birthday-wishes { background: transparent; }
   .birthday-wishes__background,
-  .birthday-wishes__delivery-scene { object-fit: contain; background: #101a35; }
+  .birthday-wishes__delivery-scene { object-fit: contain; }
   .birthday-profile { gap: 12px; padding: 12px; }
   .birthday-profile__photo { flex-basis: 88px; width: 88px; height: 88px; }
   .birthday-profile__age { font-size: 14px; }

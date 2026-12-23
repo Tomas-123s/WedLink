@@ -70,7 +70,6 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
   useEffect(() => {
     const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
     if (!story) return
-    const scenes = Array.from(story.querySelectorAll<HTMLElement>('.birthday-scene'))
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     const updateStory = () => {
@@ -85,22 +84,6 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
           ? Math.round(progress)
           : fraction >= 0.5 ? nextScene : segment
         setActiveScene((current) => current === selectedScene ? current : selectedScene)
-        scenes.forEach((scene, index) => {
-          let opacity = 0
-          let scale = 1.14
-          if (reducedMotion.matches) {
-            opacity = index === selectedScene ? 1 : 0
-            scale = 1
-          } else if (index === segment) {
-            opacity = 1 - fraction
-            scale = 1 + fraction * 0.12
-          } else if (index === segment + 1) {
-            opacity = fraction
-            scale = 1.12 - fraction * 0.12
-          }
-          scene.style.setProperty('--scene-opacity', String(opacity))
-          scene.style.setProperty('--scene-scale', String(scale))
-        })
       })
     }
     updateStory()
