@@ -1030,3 +1030,43 @@
   .birthday-scene__continue { transition: none; }
   .birthday-scene__continue:hover { transform: none; }
 }
+
+/* Birthday invitation scenes stay still until the guest acts. */
+.birthday-scene--office.is-active .little-boss__sequence,
+.birthday-scene--office.is-active .little-boss__chair,
+.birthday-scene--office.is-active .little-boss__frame-art,
+.birthday-scene--office.is-active .little-boss__portrait,
+.birthday-scene--office.is-active .little-boss__screen-art,
+.birthday-scene--office.is-active .little-boss__announcement {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  animation: none;
+}
+.birthday-scene--mission.is-active .mission-sequence__folder,
+.birthday-scene--mission.is-active .mission-sequence__envelope { opacity: 0; animation: none; }
+.birthday-scene--mission.is-active .mission-details-art { opacity: 1; filter: none; animation: none; }
+.birthday-scene--mission.is-active .mission-sequence::after { opacity: 0; animation: none; }
+.birthday-scene--mission.is-active .mission-accept { opacity: 1; animation: none; }
+.birthday-scene--countdown.is-active .celebration-reveal__world { opacity: 1; transform: none; filter: none; animation: none; }
+.birthday-scene--countdown.is-active .celebration-reveal__text-mask { opacity: 1; animation: none; }
+.birthday-scene--countdown.is-active .celebration-reveal__particles { display: none; animation: none; }
+.birthday-scene--countdown.is-active .celebration-reveal__copy { opacity: 1; animation: none; }
+.birthday-scene--countdown.is-active .countdown-display { opacity: 0; pointer-events: none; transform: translate(-50%, -50%); animation: none; }
+.birthday-scene--countdown.is-active .countdown-display.is-open { opacity: 1; pointer-events: auto; }
+.birthday-scene--countdown.is-active .countdown-display__screen,
+.birthday-scene--countdown.is-active .countdown-display__unit strong { animation: none; }
+.celebration-reveal__copy.is-hidden { opacity: 0; pointer-events: none; }
+.birthday-countdown-open,
+.birthday-countdown-close { position: absolute; z-index: 6; padding: 11px 20px; border: 1px solid #ffe1a0; border-radius: 999px; color: #172442; background: linear-gradient(135deg, #ffe39e, #dba03c); font: inherit; font-weight: 850; cursor: pointer; box-shadow: 0 8px 22px #0007; }
+.birthday-countdown-open { margin-top: 8px; }
+.birthday-countdown-close { bottom: 5%; left: 50%; transform: translateX(-50%); }
+.birthday-scene--memories.is-active .memories-scene__wall,
+.birthday-scene--memories.is-active .memories-book,
+.birthday-scene--memories.is-active .memories-book__photo { animation: none; }
+.birthday-scene--wishes.is-active .birthday-wishes__delivery-scene { animation: none; }
+.birthday-scene--finale.is-active .birthday-finale__image,
+.birthday-scene--finale.is-active .birthday-finale__name,
+.birthday-scene--finale.is-active .birthday-finale__age,
+.birthday-scene--finale.is-active .birthday-finale__wish { opacity: 1; transform: none; filter: none; animation: none; }
+.birthday-scene--finale.is-active .birthday-finale__confetti { display: none; }
