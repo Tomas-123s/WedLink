@@ -903,6 +903,9 @@
   .birthday-scene--countdown.is-active .celebration-reveal__copy { animation-duration: .8s !important; animation-delay: 2.45s !important; }
   .birthday-scene--wishes.is-active .birthday-wishes__delivery-scene { animation-duration: 4.2s !important; animation-delay: .2s !important; }
   .little-boss__chair { object-fit: contain; }
+  /* Keep the office scene and profile together on mobile; the oversized
+     animated presentation artwork was covering both and looked like scene 4. */
+  .birthday-scene--office .little-boss__sequence { display: none; }
   .little-boss__art { width: 100vw; height: 56.25vw; }
   .celebration-reveal,
   .countdown-display { width: 100vw; height: 56.25vw; }
