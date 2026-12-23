@@ -376,7 +376,7 @@
 .memories-navigation button { min-height: 42px; padding: 8px 16px; border: 1px solid #d8a642; border-radius: 999px; color: #fff1d2; background: #101d38eF; cursor: pointer; }
 .memories-navigation button:disabled { opacity: .38; cursor: default; }
 .memories-lightbox { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 4vw; background: rgb(4 9 20 / 82%); backdrop-filter: blur(7px); animation: memories-lightbox-in .35s ease both; }
-.memories-lightbox__close { position: absolute; z-index: 41; top: 24px; right: 28px; width: 48px; height: 48px; border: 1px solid #e7bc68; border-radius: 50%; color: #fff; background: #101d38; font-size: 32px; cursor: pointer; }
+.memories-lightbox__close { position: absolute; z-index: 41; top: max(72px, calc(env(safe-area-inset-top) + 64px)); right: 18px; width: 48px; height: 48px; border: 1px solid #e7bc68; border-radius: 50%; color: #fff; background: #101d38; font-size: 32px; cursor: pointer; }
 .memories-lightbox__frame { position: relative; width: min(78vw, 720px); aspect-ratio: 16 / 9; filter: drop-shadow(0 20px 28px #0009); animation: memories-frame-in .55s cubic-bezier(.2,.72,.2,1) both; }
 .memories-lightbox__frame-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .memories-lightbox__photo { position: absolute; top: 24%; left: 26.4%; width: 47.2%; height: 59%; object-fit: cover; object-position: center 24%; }
@@ -981,7 +981,7 @@
   .birthday-wishes__letter-copy p { font-size: 15px; }
   .birthday-finale__age { top: 72.4%; left: 49%; width: 8%; height: 14%; font-size: clamp(20px, 5vw, 37px); }
   .birthday-finale__name { top: 51.5%; left: 38%; width: 30%; height: 11%; font-size: clamp(14px, 4vw, 26px); }
-  .birthday-finale__wish { top: auto; right: 5%; bottom: 6%; left: 5%; width: 90%; min-height: 65px; padding: 10px 14px; border: 1px solid #e3b454; border-radius: 13px; background: linear-gradient(145deg, rgb(13 29 56 / 94%), rgb(9 20 42 / 94%)); font-size: clamp(18px, 4.8vw, 24px); line-height: 1.5; }
+  .birthday-finale__wish { top: 38%; right: auto; bottom: auto; left: 81%; width: 16.2%; height: 23%; min-height: 0; padding: 1%; border: 0; border-radius: 0; background: transparent; font-size: clamp(8px, 1.7vw, 12px); line-height: 1.18; overflow-wrap: anywhere; }
   .birthday-finale__art { inset: auto; top: 50%; left: 50%; width: 100vw; height: 56.25vw; transform: translate(-50%, -50%); }
 }
 
