@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://wedlink-api.onrender.com',
+        target: process.env.WEDLINK_API_PROXY_TARGET ?? 'https://wedlink-api.onrender.com',
         changeOrigin: true,
         secure: true,
       },

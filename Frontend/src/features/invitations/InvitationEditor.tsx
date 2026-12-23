@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { createInvitationPreviewLink, downloadFinalInvitationCard, getAdminInvitationMedia, getInvitation, getPreviewInvitation, getPreviewMedia, getPublicInvitation, invitationAction, saveFinalInvitationCard, saveInvitation, uploadInvitationMedia, type InvitationDraft, type PublicInvitation } from './invitationsApi'
 import { getMusicTracks, selectInvitationMusic } from './invitationsApi'
 import { GuestAdminPanel } from './GuestAdminPanel'
-import { DefaultInvitationTemplate, EditorialLuxuryTemplate } from './PublicInvitationTemplates'
+import { BirthdayExecutiveTemplate, DefaultInvitationTemplate, EditorialLuxuryTemplate } from './PublicInvitationTemplates'
 
 function localDateValue(value: string | null): string {
   return value ? value.slice(0, 16) : ''
@@ -87,8 +87,9 @@ export function InvitationEditor({ orderId }: { orderId: number }) {
     const item = invitationQuery.data
     if (!item || hydratedOrderIdRef.current === orderId) return
     hydratedOrderIdRef.current = orderId
-    setBrideName(item.brideName)
-    setGroomName(item.groomName)
+    setBrideName(item.category === 'Birthday'
+      ? String(item.customizations?.birthdayName ?? item.brideName) : item.brideName)
+    setGroomName(item.category === 'Birthday' ? '' : item.groomName)
     setWeddingDateTimeLocal(localDateValue(item.weddingDateTimeLocal))
     setVenueName(item.venueName ?? '')
     setVenueAddress(item.venueAddress ?? '')
@@ -99,7 +100,9 @@ export function InvitationEditor({ orderId }: { orderId: number }) {
 
   const saveMutation = useMutation({
     mutationFn: () => saveInvitation(orderId, {
-      brideName, groomName, weddingDateTimeLocal, timeZoneId: 'Africa/Cairo',
+      brideName: invitationQuery.data?.category === 'Birthday' ? (customizations.birthdayName ?? brideName) : brideName,
+      groomName: invitationQuery.data?.category === 'Birthday' ? '' : groomName,
+      weddingDateTimeLocal, timeZoneId: 'Africa/Cairo',
       venueName: venueName.trim() || null, venueAddress: venueAddress.trim() || null,
       locationUrl: locationUrl.trim() || null, customizations, mediaIds,
     }),
@@ -220,21 +223,29 @@ export function InvitationEditor({ orderId }: { orderId: number }) {
       heroPositionY + (event.key === 'ArrowUp' ? step : event.key === 'ArrowDown' ? -step : 0))
   }
 
+  const isBirthdayTemplate = invitationQuery.data?.category === 'Birthday'
+
   return <section className="customer-panel invitation-editor" dir="rtl">
     <div className="list-heading"><div><h2>إعداد الدعوة ومعاينتها</h2><span>{invitationQuery.data?.templateName} · إصدار {invitationQuery.data?.templateVersionNumber}</span></div><div className="form-actions"><span>الحالة: {statusLabel(invitationQuery.data?.status)}</span><button className="text-button" disabled={invitationQuery.isFetching} onClick={() => void invitationQuery.refetch()} type="button">{invitationQuery.isFetching ? 'جارٍ تحديث الحالة...' : 'تحديث الحالة'}</button></div></div>
     {invitationQuery.isPending && <p role="status">جارٍ تحميل إعدادات الدعوة...</p>}
     {invitationQuery.isError && <p className="form-error" role="alert">{invitationQuery.error.message}</p>}
     {invitationQuery.data && <form className="customer-form invitation-form" onSubmit={submit}>
-      <label htmlFor="invitation-bride">اسم العروس</label><input id="invitation-bride" maxLength={150} required value={brideName} onChange={(event) => setBrideName(event.target.value)} />
-      <label htmlFor="invitation-groom">اسم العريس</label><input id="invitation-groom" maxLength={150} required value={groomName} onChange={(event) => setGroomName(event.target.value)} />
-      <label htmlFor="invitation-date">موعد الزفاف (توقيت القاهرة)</label><input id="invitation-date" required type="datetime-local" value={weddingDateTimeLocal} onChange={(event) => setWeddingDateTimeLocal(event.target.value)} />
+      {isBirthdayTemplate ? <>
+        <h3>بيانات عيد الميلاد</h3>
+        <label htmlFor="birthday-name">اسم صاحب عيد الميلاد</label><input id="birthday-name" maxLength={150} required value={customizations.birthdayName ?? brideName} onChange={(event) => { setBrideName(event.target.value); setCustomizations((items) => ({ ...items, birthdayName: event.target.value })) }} />
+        <label htmlFor="birthday-age">العمر</label><input id="birthday-age" inputMode="numeric" max="120" min="1" pattern="[0-9]*" required type="number" value={customizations.birthdayAge ?? ''} onChange={(event) => setCustomizations((items) => ({ ...items, birthdayAge: event.target.value }))} />
+      </> : <>
+        <label htmlFor="invitation-bride">اسم العروس</label><input id="invitation-bride" maxLength={150} required value={brideName} onChange={(event) => setBrideName(event.target.value)} />
+        <label htmlFor="invitation-groom">اسم العريس</label><input id="invitation-groom" maxLength={150} required value={groomName} onChange={(event) => setGroomName(event.target.value)} />
+      </>}
+      <label htmlFor="invitation-date">{isBirthdayTemplate ? 'موعد عيد الميلاد (توقيت القاهرة)' : 'موعد الزفاف (توقيت القاهرة)'}</label><input id="invitation-date" required type="datetime-local" value={weddingDateTimeLocal} onChange={(event) => setWeddingDateTimeLocal(event.target.value)} />
       <label htmlFor="invitation-venue">اسم المكان</label><input id="invitation-venue" maxLength={200} value={venueName} onChange={(event) => setVenueName(event.target.value)} />
       <label htmlFor="invitation-address">عنوان المكان</label><textarea id="invitation-address" maxLength={500} rows={2} value={venueAddress} onChange={(event) => setVenueAddress(event.target.value)} />
       <label htmlFor="invitation-location">رابط الموقع</label><input id="invitation-location" maxLength={1000} type="url" value={locationUrl} onChange={(event) => setLocationUrl(event.target.value)} />
 
       {invitationQuery.data.features.some((feature) => feature.key === 'countdown' && feature.isEnabled) && <>
-        <h3>رسالة ما بعد موعد الزفاف</h3>
-        <label htmlFor="invitation-feature-countdown">رسالة تظهر بدل العد التنازلي بعد موعد الزفاف (اختياري)</label>
+        <h3>{isBirthdayTemplate ? 'رسالة ما بعد الحفلة' : 'رسالة ما بعد موعد الزفاف'}</h3>
+        <label htmlFor="invitation-feature-countdown">{isBirthdayTemplate ? 'رسالة تظهر بعد انتهاء الحفلة (اختياري)' : 'رسالة تظهر بدل العد التنازلي بعد موعد الزفاف (اختياري)'}</label>
         <input id="invitation-feature-countdown" placeholder="مثل: شكرًا لمشاركتنا فرحتنا" value={customizations.countdown ?? ''} onChange={(event) => setCustomizations((items) => ({ ...items, countdown: event.target.value }))} />
       </>}
       {invitationQuery.data.features.some((feature) => feature.key === 'music' && feature.isEnabled) && <>
@@ -257,7 +268,8 @@ export function InvitationEditor({ orderId }: { orderId: number }) {
         <h3>الصور والوسائط التي ستظهر في الدعوة</h3>
         <p className="invitation-media-order-hint">حدد الملفات، ثم استخدم السهمين لترتيب الصور في المعرض.</p>
         {invitationQuery.data.features.some((feature) => ['gallery', 'video'].includes(feature.key) && feature.isEnabled) && <div className="invitation-media-upload">
-          <label htmlFor="invitation-media-upload">إضافة صور أو فيديوهات من جهازك</label>
+          <label htmlFor="invitation-media-upload">{isBirthdayTemplate ? 'إضافة صورة الطفل وصور معرض الميلاد' : 'إضافة صور أو فيديوهات من جهازك'}</label>
+          {isBirthdayTemplate && <p className="form-hint">رتّب صورة الطفل أولًا؛ ستظهر صورة الضيف الأولى في المكتب، وتظهر الصور التالية في المعرض.</p>}
           <div><input accept=".jpg,.jpeg,.png,.webp,.mp4" disabled={uploadMediaMutation.isPending || invitationQuery.data.status === 'Expired'} id="invitation-media-upload" multiple onChange={(event) => setMediaFiles(Array.from(event.target.files ?? []))} type="file" />
             <button className="secondary-button" disabled={!mediaFiles.length || uploadMediaMutation.isPending || invitationQuery.data.status === 'Expired'} onClick={() => uploadMediaMutation.mutate()} type="button">{uploadMediaMutation.isPending ? 'جارٍ رفع الملفات...' : `رفع وإضافة${mediaFiles.length ? ` (${mediaFiles.length})` : ''}`}</button></div>
           {mediaFiles.length > 0 && <small>الملفات المختارة: {mediaFiles.map((file) => file.name).join('، ')}</small>}
@@ -314,7 +326,7 @@ export function InvitationEditor({ orderId }: { orderId: number }) {
       </div>}
     </form>}
     {invitationQuery.data?.reviewEvents.length ? <div className="invitation-review-history"><h3>سجل مراجعات العميل</h3>{invitationQuery.data.reviewEvents.map((event) => <article key={event.eventId}><strong>{reviewLabel(event.action)}</strong><time>{new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(event.createdAt))} · {event.source === 'Customer' ? 'العميل' : 'الإدارة'}</time>{event.comment && <p>{event.comment}</p>}</article>)}</div> : null}
-    {invitationQuery.data?.invitationId && <GuestAdminPanel invitationId={invitationQuery.data.invitationId} />}
+    {invitationQuery.data?.invitationId && <GuestAdminPanel invitationId={invitationQuery.data.invitationId} rsvpEnabled={!isBirthdayTemplate} />}
   </section>
 }
 
@@ -332,11 +344,13 @@ async function createInvitationCard(item: PublicInvitation): Promise<Blob> {
   document.body.appendChild(mount)
   const root = createRoot(mount)
   try {
-    flushSync(() => root.render(item.rendererKey === 'editorial-luxury'
-      ? <EditorialLuxuryTemplate item={item} slug="" guests={undefined} previewMode />
-      : <DefaultInvitationTemplate item={item} slug="" guests={undefined} previewMode />))
+    flushSync(() => root.render(item.rendererKey === 'birthday-executive'
+      ? <BirthdayExecutiveTemplate item={item} slug="" guests={undefined} previewMode />
+      : item.rendererKey === 'editorial-luxury'
+        ? <EditorialLuxuryTemplate item={item} slug="" guests={undefined} previewMode />
+        : <DefaultInvitationTemplate item={item} slug="" guests={undefined} previewMode />))
 
-    const hero = await waitForCardElement(mount, '.editorial-luxury-hero, .public-invitation-hero')
+    const hero = await waitForCardElement(mount, item.rendererKey === 'birthday-executive' ? '.birthday-scene--city' : '.editorial-luxury-hero, .public-invitation-hero')
     await document.fonts.ready
     const envelopeButton = mount.querySelector<HTMLButtonElement>('.editorial-luxury-open')
     if (envelopeButton) {
@@ -345,7 +359,7 @@ async function createInvitationCard(item: PublicInvitation): Promise<Blob> {
     }
     await Promise.all(Array.from(hero.querySelectorAll('img')).map(waitForCardImage))
     const blob = await captureNodeToBlob(hero, {
-      backgroundColor: item.rendererKey === 'editorial-luxury' ? '#151515' : '#fbf7f3',
+      backgroundColor: item.rendererKey === 'editorial-luxury' ? '#151515' : item.rendererKey === 'birthday-executive' ? '#142345' : '#fbf7f3',
       pixelRatio: 2,
       filter: (node) => !(node instanceof HTMLElement
         && (node.classList.contains('editorial-luxury-hero__actions') || node.classList.contains('editorial-luxury-scroll-cue'))),

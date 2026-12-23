@@ -53,24 +53,25 @@ export function OrdersPage() {
   const balanceQuery = useQuery({
     queryKey: ['order-balance', selectedOrder?.orderId],
     queryFn: () => getOrderBalance(selectedOrder!.orderId),
-    enabled: Boolean(selectedOrder),
+    enabled: Boolean(selectedOrder && templatesQuery.isSuccess && !templatesQuery.data?.items.some((template) => template.category === 'Birthday' && template.versions.some((version) => version.templateVersionId === selectedOrder.selectedTemplateVersionId))),
   })
   const submissionQuery = useQuery({
     queryKey: ['customer-submission', selectedOrder?.orderId],
     queryFn: () => getCustomerSubmission(selectedOrder!.orderId),
-    enabled: Boolean(selectedOrder),
+    enabled: Boolean(selectedOrder && templatesQuery.isSuccess && !templatesQuery.data?.items.some((template) => template.category === 'Birthday' && template.versions.some((version) => version.templateVersionId === selectedOrder.selectedTemplateVersionId))),
     retry: false,
   })
   const currentLinkQuery = useQuery({
     queryKey: ['current-submission-link', selectedOrder?.orderId],
     queryFn: () => getCurrentSubmissionLink(selectedOrder!.orderId),
-    enabled: Boolean(selectedOrder),
+    enabled: Boolean(selectedOrder && templatesQuery.isSuccess && !templatesQuery.data?.items.some((template) => template.category === 'Birthday' && template.versions.some((version) => version.templateVersionId === selectedOrder.selectedTemplateVersionId))),
   })
 
   const activeVersions = useMemo(() => templatesQuery.data?.items.flatMap((template) =>
-    template.isActive ? template.versions.filter((version) => version.isActive).map((version) => ({ ...version, templateName: template.name, templatePrice: template.currentPrice })) : [],
+    template.isActive ? template.versions.filter((version) => version.isActive).map((version) => ({ ...version, templateName: template.name, templatePrice: template.currentPrice, category: template.category })) : [],
   ) ?? [], [templatesQuery.data])
   const selectedVersion = activeVersions.find((version) => String(version.templateVersionId) === versionId)
+  const selectedOrderIsBirthday = Boolean(templatesQuery.data?.items.some((template) => template.category === 'Birthday' && template.versions.some((version) => version.templateVersionId === selectedOrder?.selectedTemplateVersionId)))
 
   const refreshOrders = async () => {
     await queryClient.invalidateQueries({ queryKey: ['orders'] })
@@ -191,7 +192,7 @@ export function OrdersPage() {
           {balanceQuery.data.payments.length === 0 ? <p className="empty-state">لم تُسجل دفعات بعد.</p> : <div className="table-scroll"><table className="customers-table"><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>المرجع</th><th>ملاحظة</th></tr></thead><tbody>{balanceQuery.data.payments.map((payment) => <tr key={payment.paymentId}><td>{new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(payment.recordedAt))}</td><td>{money(payment.amount, payment.currency)}</td><td>{payment.method}</td><td>{payment.reference || '—'}</td><td>{payment.note || '—'}</td></tr>)}</tbody></table></div>}
           <form className="customer-form payment-form" onSubmit={submitPayment}><h3>تسجيل دفعة</h3><label htmlFor="payment-amount">المبلغ (جنيه مصري)</label><input id="payment-amount" min="0.01" max="99999999.99" required step="0.01" type="number" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} /><label htmlFor="payment-method">الطريقة</label><input id="payment-method" maxLength={40} required value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)} /><label htmlFor="payment-reference">مرجع (اختياري)</label><input id="payment-reference" maxLength={200} value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} /><label htmlFor="payment-note">ملاحظة (اختياري)</label><textarea id="payment-note" maxLength={1000} rows={2} value={paymentNote} onChange={(event) => setPaymentNote(event.target.value)} />{paymentMutation.isError && <p className="form-error" role="alert">{paymentMutation.error.message}</p>}<button className="primary-button" disabled={paymentMutation.isPending} type="submit">{paymentMutation.isPending ? 'جارٍ تسجيل الدفعة...' : 'تسجيل الدفعة'}</button></form>
         </>}
-        <section className="submission-review">
+        {!selectedOrderIsBirthday && <section className="submission-review">
           <div className="list-heading"><h3>بيانات الزفاف وملفات العميل</h3><button className="secondary-button" disabled={linkMutation.isPending} onClick={() => linkMutation.mutate()} type="button">{linkMutation.isPending ? 'جارٍ إنشاء الرابط...' : 'إنشاء رابط تقديم (14 يومًا)'}</button></div>
           {linkMutation.isError && <p className="form-error" role="alert">{linkMutation.error.message}</p>}
           {submissionLink && <div className="submission-link-box"><p>الرابط صالح حتى {new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium' }).format(new Date(submissionLink.expiresAt))}. إنشاء رابط آخر يلغي هذا الرابط.</p><input aria-label="رابط تقديم العميل" readOnly value={submissionLink.url} /><div className="form-actions"><button className="secondary-button" onClick={() => navigator.clipboard.writeText(submissionLink.url)} type="button">نسخ الرابط</button><button className="text-button text-button--danger" onClick={() => revokeLinkMutation.mutate()} type="button">إلغاء الرابط</button></div></div>}
@@ -206,7 +207,8 @@ export function OrdersPage() {
             <div className="form-actions"><span>{submissionQuery.data.adminReviewedAt ? `تمت المراجعة في ${new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium' }).format(new Date(submissionQuery.data.adminReviewedAt))}` : submissionQuery.data.submittedAt ? `أُرسلت البيانات في ${new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium' }).format(new Date(submissionQuery.data.submittedAt))}` : 'لم يرسل العميل البيانات بعد'}</span><button className="primary-button" disabled={reviewMutation.isPending || !submissionQuery.data.submittedAt || Boolean(submissionQuery.data.adminReviewedAt)} onClick={() => reviewMutation.mutate()} type="button">{submissionQuery.data.adminReviewedAt ? 'تمت مراجعة البيانات' : 'تأكيد مراجعة البيانات'}</button></div>
             {reviewMutation.isError && <p className="form-error" role="alert">{reviewMutation.error.message}</p>}
           </>}
-        </section>
+        </section>}
+        {selectedOrderIsBirthday && <section className="submission-review"><h3>دعوة عيد الميلاد</h3><p>يتولى فريق WedLink إعداد الدعوة وإدارة تفاصيل المناسبة والصور ورسائل التهنئة من محرر الدعوة أدناه.</p></section>}
       </section>}
       {selectedOrder && <InvitationEditor key={selectedOrder.orderId} orderId={selectedOrder.orderId} />}
     </section>

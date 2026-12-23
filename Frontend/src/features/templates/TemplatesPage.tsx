@@ -25,6 +25,7 @@ const emptyTemplate: TemplateRequest = {
   description: '',
   previewImageReference: '',
   currentPrice: 0,
+  category: 'Wedding',
 }
 
 const emptyAddOn: AddOnRequest = {
@@ -83,6 +84,7 @@ export function TemplatesPage() {
       description: selectedTemplate.description ?? '',
       previewImageReference: selectedTemplate.previewImageReference ?? '',
       currentPrice: selectedTemplate.currentPrice,
+      category: selectedTemplate.category,
     })
 
     const firstVersion = selectedTemplate.versions[0]
@@ -268,6 +270,15 @@ export function TemplatesPage() {
             required
             value={templateForm.name}
           />
+          <label htmlFor="template-category">نوع الدعوات</label>
+          <select
+            id="template-category"
+            onChange={(event) => setTemplateForm({ ...templateForm, category: event.target.value as TemplateRequest['category'] })}
+            value={templateForm.category}
+          >
+            <option value="Wedding">زفاف</option>
+            <option value="Birthday">ميلاد</option>
+          </select>
           <label htmlFor="template-description">الوصف</label>
           <textarea
             id="template-description"

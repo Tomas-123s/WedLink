@@ -11,16 +11,18 @@ public sealed record InvitationData(
     string Status, string Slug, DateTimeOffset? PublishedAt, DateTimeOffset? ExpiresAt, DateTimeOffset? PausedAt,
     DateTimeOffset? UpdatedAt, bool HasFinalPng, IReadOnlyList<InvitationFeatureData> Features,
     IReadOnlyList<InvitationMediaData> AvailableMedia, IReadOnlyList<int> SelectedMediaIds,
-    IReadOnlyList<PreviewReviewEventData> ReviewEvents);
+    IReadOnlyList<PreviewReviewEventData> ReviewEvents, string Category = "Wedding");
 
 public sealed record PreviewInvitationData(
     string TemplateName, string TemplateVersionNumber, string RendererKey, string BrideName, string GroomName, DateTime? WeddingDateTimeLocal,
     string TimeZoneId, string? VenueName, string? VenueAddress, string? LocationUrl,
-    string? CustomizationsJson, IReadOnlyList<InvitationFeatureData> Features, IReadOnlyList<InvitationMediaData> Media);
+    string? CustomizationsJson, IReadOnlyList<InvitationFeatureData> Features, IReadOnlyList<InvitationMediaData> Media,
+    string Category = "Wedding");
 
 public sealed record PublicInvitationData(bool EventEnded, bool HasFinalPng, string TemplateName, string RendererKey, string BrideName, string GroomName,
     DateTime? WeddingDateTimeLocal, string TimeZoneId, string? VenueName, string? VenueAddress, string? LocationUrl,
-    string? CustomizationsJson, IReadOnlyList<InvitationFeatureData> Features, IReadOnlyList<PublicInvitationMediaData> Media);
+    string? CustomizationsJson, IReadOnlyList<InvitationFeatureData> Features, IReadOnlyList<PublicInvitationMediaData> Media,
+    string Category = "Wedding");
 public sealed record PublicInvitationMediaData(int MediaId, string MediaType, string OriginalFileName, string ContentType, string StorageKey);
 public sealed record PublicMediaContentData(string StorageKey, string ContentType, string OriginalFileName);
 public sealed record InvitationCardData(string StorageKey, string ContentType);

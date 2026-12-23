@@ -14,11 +14,13 @@ public sealed class InvitationService(IInvitationRepository repository, IPrivate
 
     public async Task<InvitationData> SaveAsync(int orderId, SaveInvitationInput input, CancellationToken cancellationToken = default)
     {
+        var details = await repository.GetForAdminAsync(orderId, cancellationToken) ?? throw new InvitationNotFoundException();
+        var isBirthday = details.Category == "Birthday";
         var bride = input.BrideName?.Trim() ?? string.Empty;
         var groom = input.GroomName?.Trim() ?? string.Empty;
-        if (bride.Length is < 1 or > 150 || groom.Length is < 1 or > 150)
-            throw new InvitationValidationException("أدخل اسمي العروسين بحد أقصى 150 حرفًا لكل اسم.");
-        var details = await repository.GetForAdminAsync(orderId, cancellationToken) ?? throw new InvitationNotFoundException();
+        if (bride.Length is < 1 or > 150 || (!isBirthday && groom.Length is < 1 or > 150))
+            throw new InvitationValidationException(isBirthday ? "Enter the birthday child's name (up to 150 characters)." : "Enter both couple names (up to 150 characters each).");
+        if (isBirthday) groom = string.Empty;
         var zoneId = string.IsNullOrWhiteSpace(input.TimeZoneId) ? "Africa/Cairo" : input.TimeZoneId.Trim();
         if (input.WeddingDateTimeLocal is null || input.WeddingDateTimeLocal.Value.Kind == DateTimeKind.Utc)
             throw new InvitationValidationException("أدخل موعد الزفاف بالتوقيت المحلي.");
@@ -36,7 +38,8 @@ public sealed class InvitationService(IInvitationRepository repository, IPrivate
         catch (TimeZoneNotFoundException) { throw new InvitationValidationException("المنطقة الزمنية غير مدعومة."); }
         catch (InvalidTimeZoneException) { throw new InvitationValidationException("المنطقة الزمنية غير صالحة."); }
 
-        var customizationJson = NormalizeCustomizations(input.CustomizationsJson, details.Features);
+        var customizationJson = NormalizeCustomizations(input.CustomizationsJson, details.Features, isBirthday);
+        if (isBirthday) ValidateBirthdayDetails(customizationJson);
         var selectedMedia = details.AvailableMedia.Where(item => input.MediaIds.Contains(item.MediaId)).ToArray();
         if (selectedMedia.Length != input.MediaIds.Distinct().Count())
             throw new InvitationValidationException("تتضمن الملفات المختارة ملفًا غير متاح لهذا الطلب.");
@@ -180,7 +183,7 @@ public sealed class InvitationService(IInvitationRepository repository, IPrivate
         return tokenGenerator.Hash(token);
     }
 
-    private static string? NormalizeCustomizations(string? json, IReadOnlyList<InvitationFeatureData> features)
+    private static string? NormalizeCustomizations(string? json, IReadOnlyList<InvitationFeatureData> features, bool isBirthday)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         if (json.Length > 20000) throw new InvitationValidationException("بيانات التخصيص طويلة جدًا.");
@@ -188,6 +191,7 @@ public sealed class InvitationService(IInvitationRepository repository, IPrivate
         {
             using var document = JsonDocument.Parse(json);
             var allowed = features.Where(item => item.IsEnabled).Select(item => item.Key).ToHashSet(StringComparer.Ordinal);
+            if (isBirthday) { allowed.Add("birthdayName"); allowed.Add("birthdayAge"); }
             if (document.RootElement.ValueKind != JsonValueKind.Object || document.RootElement.EnumerateObject().Any(item => !allowed.Contains(item.Name)))
                 throw new InvitationValidationException("تتضمن التخصيصات خيارًا غير متاح في القالب المحدد.");
             return document.RootElement.GetRawText();
@@ -195,6 +199,18 @@ public sealed class InvitationService(IInvitationRepository repository, IPrivate
         catch (JsonException) { throw new InvitationValidationException("بيانات التخصيص غير صالحة."); }
     }
 
+    private static void ValidateBirthdayDetails(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) throw new InvitationValidationException("Add the birthday child's name and age.");
+        using var document = JsonDocument.Parse(json);
+        if (!document.RootElement.TryGetProperty("birthdayName", out var name)
+            || name.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(name.GetString()))
+            throw new InvitationValidationException("Add the birthday child's name.");
+        if (!document.RootElement.TryGetProperty("birthdayAge", out var age)
+            || age.ValueKind != JsonValueKind.String || !int.TryParse(age.GetString(), out var years)
+            || years is < 1 or > 120)
+            throw new InvitationValidationException("Enter a birthday age between 1 and 120.");
+    }
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static void ValidateLength(string? value, int max, string label)
     {

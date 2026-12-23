@@ -43,6 +43,11 @@ public sealed class TemplateService(ITemplateCatalogRepository repository)
         CancellationToken cancellationToken = default)
     {
         var cleanInput = CleanTemplate(input);
+        var existing = await repository.GetTemplateAsync(templateId, cancellationToken)
+            ?? throw new TemplateNotFoundException();
+        if (existing.Category != cleanInput.Category && existing.Versions.Count != 0)
+            throw new TemplateValidationException("A template category cannot change after versions have been created.");
+
         return await repository.UpdateTemplateAsync(
                    templateId,
                    cleanInput,
@@ -68,11 +73,15 @@ public sealed class TemplateService(ITemplateCatalogRepository repository)
         var name = input.Name.Trim();
         var description = CleanOptional(input.Description);
         var previewImage = CleanOptional(input.PreviewImageReference);
+        var category = input.Category.Trim();
 
         if (name.Length == 0 || name.Length > 150)
         {
             throw new TemplateValidationException("اسم القالب مطلوب وبحد أقصى 150 حرفًا.");
         }
+
+        if (category is not ("Wedding" or "Birthday"))
+            throw new TemplateValidationException("Template category must be Wedding or Birthday.");
 
         if (description?.Length > 1000 || previewImage?.Length > 500)
         {
@@ -82,7 +91,7 @@ public sealed class TemplateService(ITemplateCatalogRepository repository)
         if (input.CurrentPrice < 0 || input.CurrentPrice > 99999999.99m || decimal.Round(input.CurrentPrice, 2) != input.CurrentPrice)
             throw new TemplateValidationException("سعر القالب يجب أن يكون موجبًا أو صفرًا وبحد أقصى منزلتين عشريتين.");
 
-        return new TemplateInput(name, description, previewImage, input.CurrentPrice);
+        return new TemplateInput(name, description, previewImage, input.CurrentPrice, category);
     }
 
     private static string? CleanOptional(string? value)

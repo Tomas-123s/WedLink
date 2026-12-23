@@ -1,14 +1,270 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from 'react'
 import { formatInvitationLocalDate, invitationLocalDateToEpoch, submitGuestMessage, submitRsvp, type GuestInteractions, type PublicInvitation } from './invitationsApi'
+import './birthdayOpening.css'
 
 const countdownNumber = new Intl.NumberFormat('ar-EG', { minimumIntegerDigits: 2, useGrouping: false })
+const cinematicCountdownNumber = new Intl.NumberFormat('en-US', { minimumIntegerDigits: 2, useGrouping: false })
 
 export interface InvitationTemplateProps {
   item: PublicInvitation
   slug: string
   guests: GuestInteractions | undefined
+  guestLoadError?: string
+  retryGuestInteractions?: () => void
   previewMode?: boolean
+}
+
+export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, retryGuestInteractions, previewMode = false }: InvitationTemplateProps) {
+  const pageRef = useRef<HTMLElement>(null)
+  const [activeScene, setActiveScene] = useState(0)
+  const [memoriesOpen, setMemoriesOpen] = useState(false)
+  const [memoryPage, setMemoryPage] = useState(0)
+  const [selectedMemory, setSelectedMemory] = useState<(typeof gallery)[number] | null>(null)
+  const memoryTouchStart = useRef<number | null>(null)
+  const birthdayName = typeof item.customizations?.birthdayName === 'string' ? item.customizations.birthdayName.trim() : ''
+  const birthdayAge = typeof item.customizations?.birthdayAge === 'string' ? item.customizations.birthdayAge.trim() : ''
+  const childPhoto = item.media.find((media) => media.mediaType === 'Image')
+  const enabledKeys = new Set(item.features.filter((feature) => feature.isEnabled).map((feature) => feature.key))
+  const gallery = enabledKeys.has('gallery') ? item.media.filter((media) => media.mediaType === 'Image') : []
+  const postEventMessage = typeof item.customizations?.countdown === 'string' ? item.customizations.countdown.trim() : ''
+  const missionDate = item.weddingDateTimeLocal
+    ? formatInvitationLocalDate(item.weddingDateTimeLocal, item.timeZoneId, { day: 'numeric', month: 'long', year: 'numeric' })
+    : null
+  const missionTime = item.weddingDateTimeLocal
+    ? formatInvitationLocalDate(item.weddingDateTimeLocal, item.timeZoneId, { hour: 'numeric', minute: '2-digit' })
+    : null
+  useEffect(() => {
+    if (!selectedMemory) return
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedMemory(null) }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [selectedMemory])
+  useEffect(() => {
+    if (activeScene !== 5) return
+    setMemoriesOpen(false)
+    setMemoryPage(0)
+    setSelectedMemory(null)
+  }, [activeScene])
+  useEffect(() => {
+    const page = pageRef.current
+    if (!page) return
+    const targets = page.querySelectorAll<HTMLElement>('[data-birthday-reveal]')
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      targets.forEach((target) => target.classList.add('is-visible'))
+      return
+    }
+    page.classList.add('has-birthday-reveal')
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target) }
+    }), { threshold: 0.18 })
+    targets.forEach((target) => observer.observe(target))
+    return () => { observer.disconnect(); page.classList.remove('has-birthday-reveal') }
+  }, [])
+
+  useEffect(() => {
+    const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
+    if (!story) return
+    const scenes = Array.from(story.querySelectorAll<HTMLElement>('.birthday-scene'))
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+    const updateStory = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const start = story.getBoundingClientRect().top + window.scrollY
+        const progress = Math.max(0, Math.min(7, (window.scrollY - start) / Math.max(1, window.innerHeight)))
+        const segment = Math.min(6, Math.floor(progress))
+        const fraction = progress >= 7 ? 1 : progress - segment
+        const nextScene = progress >= 7 ? 7 : segment + 1
+        const selectedScene = reducedMotion.matches
+          ? Math.round(progress)
+          : fraction >= 0.5 ? nextScene : segment
+        setActiveScene((current) => current === selectedScene ? current : selectedScene)
+        scenes.forEach((scene, index) => {
+          let opacity = 0
+          let scale = 1.14
+          if (reducedMotion.matches) {
+            opacity = index === selectedScene ? 1 : 0
+            scale = 1
+          } else if (index === segment) {
+            opacity = 1 - fraction
+            scale = 1 + fraction * 0.12
+          } else if (index === segment + 1) {
+            opacity = fraction
+            scale = 1.12 - fraction * 0.12
+          }
+          scene.style.setProperty('--scene-opacity', String(opacity))
+          scene.style.setProperty('--scene-scale', String(scale))
+        })
+      })
+    }
+    updateStory()
+    window.addEventListener('scroll', updateStory, { passive: true })
+    window.addEventListener('resize', updateStory)
+    reducedMotion.addEventListener('change', updateStory)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', updateStory)
+      window.removeEventListener('resize', updateStory)
+      reducedMotion.removeEventListener('change', updateStory)
+    }
+  }, [])
+
+  function continueStory() {
+    window.scrollTo({
+      top: window.scrollY + window.innerHeight,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
+  }
+
+  function continueToCountdown() {
+    const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
+    if (!story) return
+    const top = story.getBoundingClientRect().top + window.scrollY + window.innerHeight * 4
+    window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+
+  return <main className="birthday-opening" dir="rtl" aria-label="رحلة دعوة عيد الميلاد" ref={pageRef}>
+    <div className="birthday-story">
+    <div className="birthday-story__stage" aria-label="مشاهد الرحلة">
+    <section className={`birthday-scene birthday-scene--city${activeScene === 0 ? ' is-active' : ''}`} aria-labelledby="birthday-opening-title" aria-hidden={activeScene !== 0} inert={activeScene !== 0}>
+      <img className="birthday-scene__image" src="/assets/birthday/city.png" alt="مقر Baby Corp وسط المدينة" fetchPriority="high" />
+      <div className="birthday-scene__shade" />
+      <div className="birthday-scene__copy birthday-scene__copy--intro">
+        <p className="birthday-scene__eyebrow">Baby Corp · دعوة خاصة</p>
+        <h1 id="birthday-opening-title">استعدوا<br />لرحلة استثنائية</h1>
+        <p>رحلتنا تبدأ من قلب المدينة…</p>
+        <button className="birthday-scene__continue" onClick={continueStory} type="button">ابدأوا الرحلة <span aria-hidden="true">↓</span></button>
+      </div>
+      <span className="birthday-scene__number" aria-hidden="true">01 / 08</span>
+    </section>
+    <section className={`birthday-scene birthday-scene--building${activeScene === 1 ? ' is-active' : ''}`} aria-labelledby="birthday-building-title" aria-hidden={activeScene !== 1} inert={activeScene !== 1}>
+      <img className="birthday-scene__image" src="/assets/birthday/building.png" alt="المدخل الكبير لمقر Baby Corp" loading="lazy" />
+      <div className="birthday-scene__shade" />
+      <div className="birthday-scene__copy birthday-scene__copy--building" data-birthday-reveal>
+        <p className="birthday-scene__eyebrow">Baby Corp Headquarters</p>
+        <h2 id="birthday-building-title">وصلنا إلى المقر</h2>
+        <p>الأبواب مفتوحة للاحتفال بيوم مديرنا الصغير.</p>
+      </div>
+      <span className="birthday-scene__number" aria-hidden="true">02 / 08</span>
+    </section>
+    <section className={`birthday-scene birthday-scene--office${activeScene === 2 ? ' is-active' : ''}`} aria-labelledby="birthday-office-title" aria-hidden={activeScene !== 2} inert={activeScene !== 2}>
+      <img className="birthday-scene__image" src="/assets/birthday/office.png" alt="المكتب التنفيذي في Baby Corp" loading="lazy" />
+      <div className="birthday-scene__shade birthday-scene__shade--office" />
+      <div className="birthday-scene__copy birthday-scene__copy--office" data-birthday-reveal>
+        <p className="birthday-scene__eyebrow">المكتب التنفيذي · المقعد محجوز لصاحب اليوم</p>
+        <h2 id="birthday-office-title">اجتماعنا الأهم يبدأ الآن</h2>
+        <article className="birthday-profile" aria-label="بيانات صاحب عيد الميلاد">
+          {childPhoto ? <img className="birthday-profile__photo" src={childPhoto.url} alt={`صورة ${birthdayName || 'صاحب عيد الميلاد'}`} /> : <div className="birthday-profile__photo birthday-profile__photo--empty" aria-label="ستظهر هنا الصورة الحقيقية التي يضيفها صاحب الدعوة">الصورة الشخصية</div>}
+          <div><p className="birthday-profile__label">صاحب المنصب الجديد</p><h3>{birthdayName || 'اسم صاحب عيد الميلاد'}</h3><p className="birthday-profile__age">{birthdayAge ? `يتم ${birthdayAge} عامًا` : 'العمر يظهر هنا'}</p></div>
+        </article>
+      </div>
+      <div className="little-boss__sequence" aria-hidden="true">
+        <img className="little-boss__chair" src="/assets/birthday/little-boss-chair.png" alt="" />
+        <div className="little-boss__art">
+        <img className="little-boss__frame-art" src="/assets/birthday/little-boss-frame.png" alt="" />
+        {childPhoto && <img className="little-boss__portrait" src={childPhoto.url} alt={`صورة ${birthdayName || 'صاحب عيد الميلاد'}`} />}
+        <img className="little-boss__screen-art" src="/assets/birthday/little-boss-screen.png" alt="" />
+        <div className="little-boss__announcement" dir="ltr">
+          <p>THE BOSS IS TURNING {birthdayAge || '…'}!</p>
+          <h2 id="little-boss-title" dir="auto">{birthdayName || 'اسم صاحب عيد الميلاد'}</h2>
+          <span>CEO OF FUN</span>
+        </div>
+        </div>
+      </div>
+      <span className="birthday-scene__number" aria-hidden="true">03 / 08</span>
+    </section>
+    <section className={`birthday-scene birthday-scene--mission${activeScene === 3 ? ' is-active' : ''}`} aria-labelledby="birthday-mission-title" aria-hidden={activeScene !== 3} inert={activeScene !== 3}>
+      <div className="mission-sequence">
+        <img className="mission-sequence__folder" src="/assets/birthday/mission-secret-folder.png" alt="" aria-hidden="true" loading="lazy" />
+        <img className="mission-sequence__envelope" src="/assets/birthday/mission-opening-envelope.png" alt="" aria-hidden="true" loading="lazy" />
+        <div className="mission-details-art">
+          <img className="mission-details-art__image" src="/assets/birthday/mission-details.png" alt="" aria-hidden="true" loading="lazy" />
+          <div className="mission-details-art__values" dir="rtl">
+            {missionDate && <p className="mission-details-art__date">{missionDate}</p>}
+            {missionTime && <p className="mission-details-art__time">{missionTime}</p>}
+            {(item.venueName || item.venueAddress) && <p className="mission-details-art__place">{item.venueName}{item.venueName && item.venueAddress ? '، ' : ''}{item.venueAddress}</p>}
+          </div>
+          <div className="mission-details-art__actions">
+            <h2 id="birthday-mission-title">مهمة عيد الميلاد</h2>
+            <button className="mission-accept" onClick={continueToCountdown} type="button">ACCEPT THE MISSION</button>
+          </div>
+        </div>
+      </div>
+      <span className="birthday-scene__number" aria-hidden="true">04 / 08</span>
+    </section>
+    <section className={`birthday-scene birthday-scene--countdown${activeScene === 4 ? ' is-active' : ''}`} aria-labelledby="birthday-celebration-title" aria-hidden={activeScene !== 4} inert={activeScene !== 4}>
+      <div className="celebration-reveal">
+        <img className="celebration-reveal__world" src="/assets/birthday/birthday-celebration.png" alt="" aria-hidden="true" loading="lazy" />
+        <div className="celebration-reveal__text-mask" aria-hidden="true" />
+        <div className="celebration-reveal__particles" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+        <div className="celebration-reveal__copy" dir="ltr">
+          <p>THE PARTY IS COMING!</p>
+          <h2 id="birthday-celebration-title" dir="auto">{birthdayName || 'OUR LITTLE BOSS'}</h2>
+          <strong>OUR LITTLE BOSS IS TURNING {birthdayAge || '…'}!</strong>
+          <span>Get ready for an unforgettable celebration!</span>
+        </div>
+      </div>
+      <div className="countdown-display">
+        <img className="countdown-display__screen" src="/assets/birthday/birthday-countdown.png" alt="" aria-hidden="true" loading={activeScene === 4 ? 'eager' : 'lazy'} fetchPriority={activeScene === 4 ? 'high' : undefined} />
+        {enabledKeys.has('countdown')
+          ? <InvitationCountdown dateTime={item.weddingDateTimeLocal} timeZone={item.timeZoneId} postEventMessage={postEventMessage} eventKind="birthday" cinematic />
+          : <div className="countdown-display__placeholder-cover" aria-hidden="true"><i /><i /><i /><i /></div>}
+      </div>
+      <span className="birthday-scene__number" aria-hidden="true">05 / 08</span>
+    </section>
+    <section className={`birthday-scene birthday-scene--memories${activeScene === 5 ? ' is-active' : ''}${memoriesOpen ? ' is-album-open' : ''}`} aria-labelledby="birthday-memories-title" aria-hidden={activeScene !== 5} inert={activeScene !== 5}>
+      <img className="birthday-scene__image memories-scene__wall" src="/assets/birthday/boss-memories-wall.png" alt="" aria-hidden="true" loading={activeScene === 5 ? 'eager' : 'lazy'} />
+      <div className="memories-scene__shade" />
+      <div className={`memories-book${memoriesOpen ? ' is-open' : ''}`} onTouchStart={(event) => { memoryTouchStart.current = event.touches[0]?.clientX ?? null }} onTouchEnd={(event) => {
+        if (memoryTouchStart.current === null || !memoriesOpen) return
+        const delta = (event.changedTouches[0]?.clientX ?? memoryTouchStart.current) - memoryTouchStart.current
+        if (Math.abs(delta) > 45) setMemoryPage((current) => Math.max(0, Math.min(Math.floor(Math.max(0, gallery.length - 1) / 4) * 4, current + (delta < 0 ? 4 : -4))))
+        memoryTouchStart.current = null
+      }}>
+        <div className="memories-book__back-cover" aria-hidden="true" />
+        <div className="memories-book__pages" aria-hidden="true"><i className="memories-book__page memories-book__page--left" /><i className="memories-book__page memories-book__page--right" /><i className="memories-book__page-layer memories-book__page-layer--one" /><i className="memories-book__page-layer memories-book__page-layer--two" /></div>
+        <img className="memories-book__open-art" src="/assets/birthday/boss-memories-album.png" alt="" aria-hidden="true" />
+        <div className="memories-book__sample-covers" aria-hidden="true"><i /><i /><i /><i /></div>
+        <div className={`memories-book__photos${memoriesOpen ? ' is-open' : ''}`} key={memoryPage} aria-live="polite">
+          {gallery.length ? gallery.slice(memoryPage, memoryPage + 4).map((photo, index) => <button className={`memories-book__photo memories-book__photo--${index + 1}`} key={photo.mediaId} onClick={() => setSelectedMemory(photo)} type="button" aria-label={`عرض صورة ${index + 1 + memoryPage}`}>
+            <img src={photo.url} alt={`ذكرى من عيد ميلاد ${birthdayName || 'صاحب اليوم'}`} loading="lazy" />
+          </button>) : <p className="memories-book__empty">THE BOSS'S STORY IS WAITING...</p>}
+        </div>
+        <button className="memories-book__cover" type="button" aria-label={memoriesOpen ? 'الألبوم مفتوح' : 'افتح ألبوم الذكريات'} aria-expanded={memoriesOpen} onClick={() => setMemoriesOpen(true)}>
+          <img src="/assets/birthday/boss-memories-cover.png" alt="" draggable="false" />
+        </button>
+      </div>
+      <h2 id="birthday-memories-title" className="memories-scene__title">THE BOSS'S MEMORIES</h2>
+      {!memoriesOpen && <button className="memories-open-prompt" onClick={() => setMemoriesOpen(true)} type="button">OPEN THE ALBUM</button>}
+      {memoriesOpen && gallery.length > 4 && <div className="memories-navigation"><button type="button" onClick={() => setMemoryPage((current) => Math.max(0, current - 4))} disabled={memoryPage === 0} aria-label="الصور السابقة">← PREVIOUS</button><span>{Math.floor(memoryPage / 4) + 1} / {Math.ceil(gallery.length / 4)}</span><button type="button" onClick={() => setMemoryPage((current) => Math.min(gallery.length - 1, current + 4))} disabled={memoryPage + 4 >= gallery.length} aria-label="الصور التالية">NEXT →</button></div>}
+      {selectedMemory && <div className="memories-lightbox" role="dialog" aria-modal="true" aria-label="صورة مكبرة" onClick={() => setSelectedMemory(null)}>
+        <button className="memories-lightbox__close" type="button" onClick={() => setSelectedMemory(null)} aria-label="إغلاق">×</button>
+        <div className="memories-lightbox__frame" onClick={(event) => event.stopPropagation()}>
+          <img className="memories-lightbox__frame-art" src="/assets/birthday/boss-memories-frame.png" alt="" />
+          <img className="memories-lightbox__photo" src={selectedMemory.url} alt={`صورة من ذكريات ${birthdayName || 'صاحب اليوم'}`} />
+        </div>
+      </div>}
+      <span className="birthday-scene__number" aria-hidden="true">06 / 08</span>
+    </section>
+    <section className={`birthday-scene birthday-scene--wishes${activeScene === 6 ? ' is-active' : ''}`} aria-labelledby="birthday-wishes-title" aria-hidden={activeScene !== 6} inert={activeScene !== 6}>
+      <BirthdayWishesMailroom slug={slug} data={guests} previewMode={previewMode} loadError={guestLoadError} onRetry={retryGuestInteractions} />
+      <span className="birthday-scene__number" aria-hidden="true">07 / 08</span>
+    </section>
+    <section className={`birthday-scene birthday-scene--finale${activeScene === 7 ? ' is-active' : ''}`} aria-labelledby="birthday-finale-title" aria-hidden={activeScene !== 7} inert={activeScene !== 7}>
+      <div className="birthday-finale__art">
+        <img className="birthday-finale__image" src="/assets/birthday/birthday-mission-complete.png" alt="" aria-hidden="true" loading={activeScene === 7 ? 'eager' : 'lazy'} />
+        <h2 id="birthday-finale-title" className="birthday-finale__sr-title">اكتملت المهمة — عيد ميلاد سعيد {birthdayName}</h2>
+        <p className="birthday-finale__age" dir="auto" aria-label={`العمر ${birthdayAge || 'غير محدد'}`}>{birthdayAge || '…'}</p>
+        <p className="birthday-finale__name" dir="auto">{birthdayName || 'صاحب عيد الميلاد'}</p>
+        <p className="birthday-finale__wish" dir="rtl">كل عام ورئيسنا الصغير بخير</p>
+        <div className="birthday-finale__confetti" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div>
+      </div>
+      <span className="birthday-scene__number" aria-hidden="true">08 / 08</span>
+    </section>
+    </div>
+    </div>
+  </main>
 }
 
 function weddingDate(value: string | null, zone: string) {
@@ -326,8 +582,8 @@ function InvitationVideo({ src }: { src: string }) {
   </div>
 }
 
-function InvitationCountdown({ dateTime, timeZone, postEventMessage, editorialLuxury = false }: { dateTime: string; timeZone: string; postEventMessage: string; editorialLuxury?: boolean }) {
-  const eventTime = invitationLocalDateToEpoch(dateTime, timeZone)
+function InvitationCountdown({ dateTime, timeZone, postEventMessage, editorialLuxury = false, eventKind = 'wedding', id, cinematic = false }: { dateTime: string | null; timeZone: string; postEventMessage: string; editorialLuxury?: boolean; eventKind?: 'wedding' | 'birthday'; id?: string; cinematic?: boolean }) {
+  const eventTime = dateTime ? invitationLocalDateToEpoch(dateTime, timeZone) : null
   const [now, setNow] = useState(() => Date.now())
   const hasEnded = eventTime !== null && now >= eventTime
 
@@ -341,26 +597,148 @@ function InvitationCountdown({ dateTime, timeZone, postEventMessage, editorialLu
     return () => window.clearInterval(interval)
   }, [eventTime, hasEnded])
 
-  if (eventTime === null) return null
-  const sectionClass = editorialLuxury
+  if (eventTime === null && !cinematic) return null
+  const sectionClass = eventKind === 'birthday'
+    ? 'birthday-countdown'
+    : editorialLuxury
     ? 'public-invitation-section editorial-luxury-section invitation-countdown editorial-luxury-countdown'
     : 'public-invitation-section invitation-countdown'
-  if (hasEnded) return <section className={`${sectionClass} invitation-countdown--ended`}><h2>{editorialLuxury ? 'موعدنا السعيد' : 'موعدنا السعيد'}</h2><p>{postEventMessage || 'تمّ الزفاف، ونشكركم على مشاركتكم فرحتنا.'}</p></section>
-
-  const remainingSeconds = Math.max(0, Math.ceil((eventTime - now) / 1000))
+  if (cinematic && hasEnded) return <div id={id} className="countdown-display__ended" role="status"><strong>IT&apos;S PARTY TIME!</strong><span>{postEventMessage || 'The celebration is here.'}</span></div>
+  if (cinematic && eventTime === null) return <div id={id} className="countdown-display__ended" role="status"><strong>COUNTDOWN TO THE PARTY</strong><span>Birthday details are coming soon.</span></div>
+  if (hasEnded) return <section id={id} className={`${sectionClass} invitation-countdown--ended`}><h2>{eventKind === 'birthday' ? 'انتهى الاحتفال' : 'موعدنا السعيد'}</h2><p>{postEventMessage || (eventKind === 'birthday' ? 'شكرًا لمشاركتكم فرحتنا.' : 'تمّ الزفاف، ونشكركم على مشاركتكم فرحتنا.')}</p></section>
+  const remainingSeconds = Math.max(0, Math.ceil(((eventTime ?? Date.now()) - now) / 1000))
   const parts = [
     { value: Math.floor(remainingSeconds / 86400), label: 'أيام' },
     { value: Math.floor((remainingSeconds % 86400) / 3600), label: 'ساعات' },
     { value: Math.floor((remainingSeconds % 3600) / 60), label: 'دقائق' },
     { value: remainingSeconds % 60, label: 'ثوانٍ' },
   ]
-  return <section className={sectionClass} aria-label="الوقت المتبقي حتى موعد الزفاف" role="timer" aria-live="off">
+  if (cinematic) return <div id={id} className="countdown-display__values" role="timer" aria-label="Live birthday countdown" aria-live="off">
+    {parts.map((part) => <div className="countdown-display__unit" key={part.label}><strong>{cinematicCountdownNumber.format(part.value)}</strong><span className="countdown-display__unit-label">{part.label}</span></div>)}
+  </div>
+  return <section id={id} className={sectionClass} aria-label={eventKind === 'birthday' ? 'الوقت المتبقي حتى عيد الميلاد' : 'الوقت المتبقي حتى موعد الزفاف'} role="timer" aria-live="off">
     {editorialLuxury ? <header className="editorial-luxury-section__heading"><p className="el-label">نترقب لقاءكم</p><h2 className="el-title">نعدّ الأيام لفرحتنا</h2></header> : <h2>نعدّ الأيام للقائكم</h2>}
     <div className="invitation-countdown__parts">{parts.map((part) => <div key={part.label}><strong key={editorialLuxury ? `${part.label}-${part.value}` : part.label}>{countdownNumber.format(part.value)}</strong><span>{part.label}</span></div>)}</div>
   </section>
 }
 
-function GuestInteractionsPanel({ slug, data, editorialLuxury = false, musicAudioRef, musicMuted = false, musicPlaying = false, musicUrlOverride, musicControlVisible = true, onPlaybackChange, onToggleMusic }: {
+export function BirthdayWishesPreviewPage() {
+  return <main className="birthday-opening" dir="ltr"><div className="birthday-story__stage birthday-wishes-preview-stage"><section className="birthday-scene birthday-scene--wishes is-active"><BirthdayWishesMailroom slug="" data={{ rsvpEnabled: false, maximumAccompanyingPeople: null, guestCountEnabled: false, expectedAttendance: 0, messagesEnabled: true, messages: [], musicEnabled: false, musicTrack: null, musicUrl: null }} previewMode startWithComposer /></section></div></main>
+}
+
+function BirthdayWishesMailroom({ slug, data, previewMode = false, loadError, onRetry, startWithComposer = false }: { slug: string; data: GuestInteractions | undefined; previewMode?: boolean; loadError?: string; onRetry?: () => void; startWithComposer?: boolean }) {
+  const queryClient = useQueryClient()
+  const sending = useRef(false)
+  const [panel, setPanel] = useState<'compose' | 'received' | 'letter' | null>(startWithComposer ? 'compose' : null)
+  const [selectedWish, setSelectedWish] = useState<GuestInteractions['messages'][number] | null>(null)
+  const [senderName, setSenderName] = useState('')
+  const [wish, setWish] = useState('')
+  const [validationError, setValidationError] = useState('')
+  const [delivered, setDelivered] = useState(false)
+  const wishes = data?.messages ?? []
+  useEffect(() => {
+    if (!panel) return
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setPanel(null); setSelectedWish(null) } }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [panel])
+  const messageMutation = useMutation({
+    mutationFn: () => submitGuestMessage(slug, { guestName: senderName.trim(), message: wish.trim() }),
+    onSuccess: async () => {
+      setSenderName('')
+      setWish('')
+      setValidationError('')
+      setPanel(null)
+      setDelivered(true)
+      await queryClient.invalidateQueries({ queryKey: ['guest-interactions', slug] })
+    },
+    onSettled: () => { sending.current = false },
+  })
+  useEffect(() => {
+    if (!delivered) return
+    const timer = window.setTimeout(() => setDelivered(false), 2400)
+    return () => window.clearTimeout(timer)
+  }, [delivered])
+
+  function sendWish(event: FormEvent) {
+    event.preventDefault()
+    if (sending.current || messageMutation.isPending) return
+    if (!senderName.trim() || !wish.trim()) {
+      setValidationError('Please enter your name and a birthday wish.')
+      return
+    }
+    setValidationError('')
+    if (previewMode) {
+      setValidationError('Preview only — your wish will not be sent or saved.')
+      return
+    }
+    sending.current = true
+    messageMutation.mutate()
+  }
+
+  function openWish(item: GuestInteractions['messages'][number]) {
+    setSelectedWish(item)
+    setPanel('letter')
+  }
+
+  return <div className={`birthday-wishes${delivered ? ' has-delivery' : ''}`}>
+    <img className="birthday-wishes__background" src="/assets/birthday/birthday-wishes-mailbox.png" alt="" aria-hidden="true" loading="eager" />
+    <img className="birthday-wishes__delivery-scene" src="/assets/birthday/birthday-wishes-delivery.png" alt="" aria-hidden="true" />
+    <div className="birthday-wishes__shade" />
+    <div className="birthday-wishes__envelope-flight" aria-hidden="true"><span>♛</span></div>
+    <div className="birthday-wishes__sparkles" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+    <div className="birthday-wishes__counter" role="status" aria-live="polite">
+      <span className="birthday-wishes__counter-crown" aria-hidden="true">♛</span>
+      {data ? <strong>{wishes.length} {wishes.length === 1 ? 'SPECIAL WISH' : 'SPECIAL WISHES'}</strong> : <strong>{previewMode ? 'PREVIEW' : loadError ? 'WISHES UNAVAILABLE' : 'LOADING WISHES…'}</strong>}
+      <small>{wishes.length === 1 ? 'A lovely note for the Little Boss' : 'MESSAGES RECEIVED'}</small>
+    </div>
+    <h2 id="birthday-wishes-title" className="birthday-wishes__title">BIRTHDAY WISHES</h2>
+    <p className="birthday-wishes__subtitle">A little note can make a very big day</p>
+    {delivered && <div className="birthday-wishes__success" role="status"><strong>YOUR WISH HAS BEEN DELIVERED!</strong><span>The Little Boss will love your special message!</span></div>}
+    {data && !data.messagesEnabled && !previewMode && <p className="birthday-wishes__unavailable" role="status">Birthday wishes are currently unavailable.</p>}
+    {!data && loadError && <div className="birthday-wishes__load-error" role="alert"><span>{loadError}</span>{onRetry && <button onClick={onRetry} type="button">RETRY</button>}</div>}
+    <div className="birthday-wishes__actions">
+      <button className="birthday-wishes__write" type="button" disabled={!data?.messagesEnabled} onClick={() => { messageMutation.reset(); setValidationError(''); setPanel('compose') }}>WRITE A WISH <span aria-hidden="true">✉</span></button>
+      <button className="birthday-wishes__received" type="button" disabled={!data?.messagesEnabled} onClick={() => setPanel('received')}>OPEN RECEIVED WISHES <span aria-hidden="true">⌄</span></button>
+    </div>
+    {data?.messagesEnabled && wishes.length === 0 && <p className="birthday-wishes__empty">THE LITTLE BOSS IS WAITING FOR HIS FIRST WISH!</p>}
+
+    {panel === 'compose' && <div className="birthday-wishes__modal" role="dialog" aria-modal="true" aria-labelledby="birthday-wishes-compose-title" onClick={() => setPanel(null)}>
+      <button className="birthday-wishes__close" type="button" aria-label="Close letter" onClick={() => setPanel(null)}>×</button>
+      <div className="birthday-wishes__letter-art" onClick={(event) => event.stopPropagation()}>
+        <img src="/assets/birthday/birthday-wishes-letter.png" alt="" aria-hidden="true" />
+        <form className="birthday-wishes__form" onSubmit={sendWish}>
+          <h3 id="birthday-wishes-compose-title">WRITE A WISH</h3>
+          <label htmlFor="birthday-wish-sender">Your name</label>
+          <input id="birthday-wish-sender" required maxLength={150} autoComplete="name" autoFocus value={senderName} onChange={(event) => setSenderName(event.target.value)} />
+          <label htmlFor="birthday-wish-message">Your birthday message</label>
+          <textarea id="birthday-wish-message" required maxLength={2000} rows={4} placeholder="Write a special birthday wish for the Little Boss..." value={wish} onChange={(event) => setWish(event.target.value)} />
+          {validationError && <p className="birthday-wishes__error" role="alert">{validationError}</p>}
+          {messageMutation.isError && <p className="birthday-wishes__error" role="alert">{messageMutation.error.message}</p>}
+          <button type="submit" disabled={messageMutation.isPending}>{previewMode ? 'PREVIEW ONLY · NO MESSAGE SENT' : messageMutation.isPending ? 'DELIVERING…' : 'SEAL & SEND'}</button>
+        </form>
+      </div>
+    </div>}
+
+    {panel === 'received' && <div className="birthday-wishes__modal" role="dialog" aria-modal="true" aria-labelledby="birthday-wishes-received-title" onClick={() => setPanel(null)}>
+      <button className="birthday-wishes__close" type="button" aria-label="Close received wishes" onClick={() => setPanel(null)}>×</button>
+      <div className="birthday-wishes__collection" onClick={(event) => event.stopPropagation()}>
+        <h3 id="birthday-wishes-received-title">RECEIVED WISHES</h3>
+        {wishes.length ? <div className="birthday-wishes__envelopes">{wishes.map((item) => <button className="birthday-wishes__envelope" key={item.guestMessageId} type="button" onClick={() => openWish(item)}><span aria-hidden="true">♛</span><strong>{item.guestName || 'A FRIEND'}</strong><small>OPEN LETTER</small></button>)}</div> : <p className="birthday-wishes__empty-state">THE LITTLE BOSS IS WAITING FOR HIS FIRST WISH!</p>}
+      </div>
+    </div>}
+
+    {panel === 'letter' && selectedWish && <div className="birthday-wishes__modal" role="dialog" aria-modal="true" aria-labelledby="birthday-wishes-letter-title" onClick={() => { setPanel('received'); setSelectedWish(null) }}>
+      <button className="birthday-wishes__close" type="button" aria-label="Close wish" onClick={() => { setPanel('received'); setSelectedWish(null) }}>×</button>
+      <article className="birthday-wishes__opened-letter" onClick={(event) => event.stopPropagation()}>
+        <img src="/assets/birthday/birthday-wishes-letter.png" alt="" aria-hidden="true" />
+        <div className="birthday-wishes__letter-copy"><h3 id="birthday-wishes-letter-title">A WISH FOR THE LITTLE BOSS</h3><strong>{selectedWish.guestName || 'A FRIEND'}</strong><p>{selectedWish.message}</p><time dateTime={selectedWish.submittedAt}>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(selectedWish.submittedAt))}</time></div>
+      </article>
+    </div>}
+  </div>
+}
+
+function GuestInteractionsPanel({ slug, data, editorialLuxury = false, musicAudioRef, musicMuted = false, musicPlaying = false, musicUrlOverride, musicControlVisible = true, onPlaybackChange, onToggleMusic, sectionMode = 'all' }: {
   slug: string
   data: GuestInteractions
   editorialLuxury?: boolean
@@ -371,6 +749,7 @@ function GuestInteractionsPanel({ slug, data, editorialLuxury = false, musicAudi
   musicControlVisible?: boolean
   onPlaybackChange?: (playing: boolean) => void
   onToggleMusic?: () => void
+  sectionMode?: 'all' | 'rsvp' | 'messages'
 }) {
   const localMusicAudioRef = useRef<HTMLAudioElement>(null)
   const [localMusicMuted, setLocalMusicMuted] = useState(false)
@@ -417,8 +796,8 @@ function GuestInteractionsPanel({ slug, data, editorialLuxury = false, musicAudi
   const groupClass = editorialLuxury ? 'editorial-luxury-interactions__group' : ''
 
   return <section className={sectionClass}>
-    {data.guestCountEnabled && <p className="guest-attendance-count">عدد الحضور المؤكد: <strong>{data.expectedAttendance}</strong></p>}
-    {data.rsvpEnabled && <div className={groupClass}>{editorialLuxury ? <header className="editorial-luxury-section__heading"><p className="el-label">يسعدنا حضوركم</p><h2 className="el-title">تأكيد الحضور</h2></header> : <h2>تأكيد الحضور</h2>}<form className="customer-form" onSubmit={sendRsvp}>
+    {sectionMode !== 'messages' && data.guestCountEnabled && <p className="guest-attendance-count">عدد الحضور المؤكد: <strong>{data.expectedAttendance}</strong></p>}
+    {sectionMode !== 'messages' && data.rsvpEnabled && <div className={groupClass}>{editorialLuxury ? <header className="editorial-luxury-section__heading"><p className="el-label">يسعدنا حضوركم</p><h2 className="el-title">تأكيد الحضور</h2></header> : <h2>تأكيد الحضور</h2>}<form className="customer-form" onSubmit={sendRsvp}>
       <label htmlFor="guest-rsvp-name">الاسم (اختياري)</label><input id="guest-rsvp-name" maxLength={150} value={guestName} onChange={(event) => setGuestName(event.target.value)} />
       <label htmlFor="guest-rsvp-response">هل ستحضرون؟</label><select id="guest-rsvp-response" value={response} onChange={(event) => setResponse(event.target.value as 'Yes' | 'No')}><option value="Yes">نعم، سأحضر</option><option value="No">أعتذر عن الحضور</option></select>
       {response === 'Yes' && <><label htmlFor="guest-rsvp-companions">عدد المرافقين الإضافيين</label><input id="guest-rsvp-companions" type="text" inputMode="numeric" pattern="[0-9]*" value={companions} onChange={(event) => setCompanions(event.target.value.replace(/[^0-9]/g, ''))} /></>}
@@ -426,13 +805,13 @@ function GuestInteractionsPanel({ slug, data, editorialLuxury = false, musicAudi
       {rsvpMutation.isSuccess && <p className="success-message" role="status">تم حفظ تأكيد الحضور. يمكنك تحديث ردك من هذا المتصفح.</p>}
       <button className="primary-button" disabled={rsvpMutation.isPending} type="submit">{rsvpMutation.isPending ? 'جارٍ الإرسال...' : 'حفظ الرد'}</button>
     </form></div>}
-    {data.musicEnabled && (data.musicUrl || musicUrlOverride) && <div className={`guest-music ${groupClass}`}>
+    {sectionMode !== 'messages' && data.musicEnabled && (data.musicUrl || musicUrlOverride) && <div className={`guest-music ${groupClass}`}>
       {!musicAudioRef && <audio aria-hidden="true" className="guest-music__audio" loop muted={activeMusicMuted} onPause={() => { onPlaybackChange?.(false); setLocalMusicPlaying(false) }} onPlay={() => { onPlaybackChange?.(true); setLocalMusicPlaying(true) }} preload="auto" ref={activeMusicAudioRef} src={musicUrlOverride ?? data.musicUrl ?? undefined} tabIndex={-1} />}
       {musicControlVisible && <button aria-label={activeMusicPlaying && !activeMusicMuted ? 'كتم الموسيقى' : 'تشغيل الموسيقى'} aria-pressed={activeMusicMuted} className="guest-music__toggle" onClick={toggleMusic} type="button">
         <span aria-hidden="true">{activeMusicPlaying && !activeMusicMuted ? '♪' : '♪̸'}</span><span>{activeMusicPlaying && !activeMusicMuted ? 'كتم الموسيقى' : 'تشغيل الموسيقى'}</span>
       </button>}
     </div>}
-    {data.messagesEnabled && <div className={`guest-messages ${groupClass}`}>{editorialLuxury ? <header className="editorial-luxury-section__heading"><p className="el-label">كلماتكم تفرحنا</p><h2 className="el-title">رسائل التهنئة</h2></header> : <h2>رسائل التهنئة</h2>}<form className="customer-form" onSubmit={sendMessage}>
+    {sectionMode !== 'rsvp' && data.messagesEnabled && <div className={`guest-messages ${groupClass}`}>{editorialLuxury ? <header className="editorial-luxury-section__heading"><p className="el-label">كلماتكم تفرحنا</p><h2 className="el-title">رسائل التهنئة</h2></header> : <h2>رسائل التهنئة</h2>}<form className="customer-form" onSubmit={sendMessage}>
       <label htmlFor="guest-message-name">اسمك (اختياري)</label><input id="guest-message-name" maxLength={150} value={messageName} onChange={(event) => setMessageName(event.target.value)} />
       <label htmlFor="guest-message-text">رسالتك</label><textarea id="guest-message-text" required maxLength={2000} rows={3} value={message} onChange={(event) => setMessage(event.target.value)} />
       {messageMutation.isError && <p className="form-error" role="alert">{messageMutation.error.message}</p>}

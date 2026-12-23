@@ -14,6 +14,11 @@ public class TemplateConfiguration : IEntityTypeConfiguration<Template>
             .HasMaxLength(150)
             .IsRequired();
 
+        builder.Property(template => template.Category)
+            .HasMaxLength(30)
+            .HasDefaultValue("Wedding")
+            .IsRequired();
+
         builder.Property(template => template.Description)
             .HasMaxLength(1000);
 

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { getGuestInteractions, getPublicInvitation } from './invitationsApi'
-import { DefaultInvitationTemplate, EditorialLuxuryTemplate } from './PublicInvitationTemplates'
+import { BirthdayExecutiveTemplate, DefaultInvitationTemplate, EditorialLuxuryTemplate } from './PublicInvitationTemplates'
 
 export function PublicInvitationPage() {
   const { slug = '' } = useParams()
@@ -14,8 +14,10 @@ export function PublicInvitationPage() {
   const item = invitation.data
   if (item.eventEnded) return <section className="public-invitation-state" dir="rtl"><p className="public-invitation-kicker">WedLink</p><h1>انتهى موعد هذه الدعوة</h1><p>نتمنى للعروسين حياة مليئة بالفرح والسعادة.</p>{item.hasFinalPng && <a className="public-invitation-card-download" download href={`/api/v1/public/invitations/${encodeURIComponent(slug)}/final-card`}>تنزيل بطاقة الدعوة</a>}</section>
 
-  const props = { item, slug, guests: guests.data }
-  return item.rendererKey === 'editorial-luxury'
+  const props = { item, slug, guests: guests.data, guestLoadError: guests.isError ? guests.error.message : undefined, retryGuestInteractions: () => { void guests.refetch() } }
+  return item.rendererKey === 'birthday-executive'
+    ? <BirthdayExecutiveTemplate {...props} />
+    : item.rendererKey === 'editorial-luxury'
     ? <EditorialLuxuryTemplate {...props} />
     : <DefaultInvitationTemplate {...props} />
 }

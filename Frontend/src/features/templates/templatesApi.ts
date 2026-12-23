@@ -42,6 +42,7 @@ export interface Template {
   description: string | null
   previewImageReference: string | null
   currentPrice: number
+  category: 'Wedding' | 'Birthday'
   isActive: boolean
   createdAt: string
   updatedAt: string | null
@@ -61,6 +62,7 @@ export interface TemplateRequest {
   description: string | null
   previewImageReference: string | null
   currentPrice: number
+  category: 'Wedding' | 'Birthday'
 }
 
 export interface TemplateFeatureRequest {

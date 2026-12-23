@@ -7,9 +7,10 @@ public sealed record TemplateRequest(
     [Required, StringLength(150)] string Name,
     [StringLength(1000)] string? Description,
     [StringLength(500)] string? PreviewImageReference,
-    [Range(typeof(decimal), "0", "99999999.99")] decimal CurrentPrice = 0)
+    [Range(typeof(decimal), "0", "99999999.99")] decimal CurrentPrice = 0,
+    [Required, RegularExpression("^(Wedding|Birthday)$")] string Category = "Wedding")
 {
-    public TemplateInput ToInput() => new(Name, Description, PreviewImageReference, CurrentPrice);
+    public TemplateInput ToInput() => new(Name, Description, PreviewImageReference, CurrentPrice, Category);
 }
 
 public sealed record TemplateStatusRequest(bool IsActive);
@@ -119,7 +120,8 @@ public sealed record TemplateResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     IReadOnlyList<TemplateVersionResponse> Versions,
-    decimal CurrentPrice)
+    decimal CurrentPrice,
+    string Category)
 {
     public static TemplateResponse FromData(TemplateData item) => new(
         item.TemplateId,
@@ -130,7 +132,8 @@ public sealed record TemplateResponse(
         item.CreatedAt,
         item.UpdatedAt,
         item.Versions.Select(TemplateVersionResponse.FromData).ToList(),
-        item.CurrentPrice);
+        item.CurrentPrice,
+        item.Category);
 }
 
 public sealed record TemplatePageResponse(

@@ -150,8 +150,6 @@ public sealed class InvitationsController(InvitationService invitations, ISubmis
             var formattedDate = weddingDate.ToString("dddd، d MMMM yyyy، h:mm tt", CultureInfo.GetCultureInfo("ar-EG"));
             details.Add($"موعد الزفاف: {formattedDate}");
         }
-        if (!string.IsNullOrWhiteSpace(invitation.VenueName))
-            details.Add($"المكان: {invitation.VenueName.Trim()}");
 
         var eventDetails = details.Count > 0 ? $" {string.Join("، ", details)}." : string.Empty;
         return $"شاركونا فرحة زفاف {invitation.BrideName} و{invitation.GroomName}.{eventDetails} افتحوا الدعوة لمعرفة التفاصيل وتأكيد الحضور.";

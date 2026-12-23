@@ -6,6 +6,8 @@ public class Template
 
     public string Name { get; set; } = string.Empty;
 
+    public string Category { get; set; } = "Wedding";
+
     public string? Description { get; set; }
 
     public string? PreviewImageReference { get; set; }

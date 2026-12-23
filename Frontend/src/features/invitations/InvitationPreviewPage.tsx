@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { getPreviewInvitation, getPreviewMedia, sendPreviewReview, type PublicInvitation } from './invitationsApi'
-import { DefaultInvitationTemplate, EditorialLuxuryTemplate } from './PublicInvitationTemplates'
+import { BirthdayExecutiveTemplate, DefaultInvitationTemplate, EditorialLuxuryTemplate } from './PublicInvitationTemplates'
 
 function takePreviewToken(): string {
   const params = new URLSearchParams(window.location.hash.slice(1))
@@ -66,6 +66,7 @@ export function InvitationPreviewPage() {
     eventEnded: false,
     hasFinalPng: false,
     rendererKey: invitation.rendererKey,
+    category: invitation.category,
     templateName: invitation.templateName,
     brideName: invitation.brideName,
     groomName: invitation.groomName,
@@ -86,7 +87,9 @@ export function InvitationPreviewPage() {
     {pendingMediaCount > 0 && <p className="preview-template-media-state" role="status">جارٍ تحميل {pendingMediaCount} من ملفات الدعوة...</p>}
     {Object.entries(mediaErrors).map(([mediaId, message]) => <p className="form-error" role="alert" key={mediaId}>تعذر تحميل أحد ملفات المعاينة: {message}</p>)}
     <div className="preview-template-shell">
-      {invitation.rendererKey === 'editorial-luxury'
+      {invitation.rendererKey === 'birthday-executive'
+        ? <BirthdayExecutiveTemplate {...templateProps} />
+        : invitation.rendererKey === 'editorial-luxury'
         ? <EditorialLuxuryTemplate {...templateProps} />
         : <DefaultInvitationTemplate {...templateProps} />}
     </div>

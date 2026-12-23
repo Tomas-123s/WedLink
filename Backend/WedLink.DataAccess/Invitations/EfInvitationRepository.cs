@@ -111,7 +111,7 @@ public sealed class EfInvitationRepository(WedLinkDbContext db, TimeProvider tim
                          join version in db.TemplateVersions.AsNoTracking() on invitation.TemplateVersionId equals version.TemplateVersionId
                          join template in db.Templates.AsNoTracking() on version.TemplateId equals template.TemplateId
                          where invitation.Slug == slug && order.DeletedAt == null
-                         select new { invitation, template.Name, version.PackageKey }).FirstOrDefaultAsync(cancellationToken);
+                         select new { invitation, template.Name, template.Category, version.PackageKey }).FirstOrDefaultAsync(cancellationToken);
         if (row is null || row.invitation.Status is "Expired" || row.invitation.ExpiresAt <= now)
             return row is null ? null : new PublicInvitationData(true, row.invitation.FinalPngStorageKey is not null, "", "default", "", "", null, "Africa/Cairo", null, null, null, null, [], []);
         if (row.invitation.Status != "Published") return null;
@@ -127,11 +127,13 @@ public sealed class EfInvitationRepository(WedLinkDbContext db, TimeProvider tim
                 item.MediaType, item.OriginalFileName, item.ContentType, item.StorageKey)).ToListAsync(cancellationToken);
         return new PublicInvitationData(false, row.invitation.FinalPngStorageKey is not null, row.Name, ResolvePublicRendererKey(row.PackageKey), bride, groom, row.invitation.WeddingDateTimeLocal,
             row.invitation.TimeZoneId, row.invitation.VenueName, row.invitation.VenueAddress, row.invitation.LocationUrl,
-            customizations, features, media);
+            customizations, features, media, row.Category);
     }
 
     private static string ResolvePublicRendererKey(string packageKey) =>
-        packageKey.StartsWith("editorial-luxury", StringComparison.OrdinalIgnoreCase)
+        packageKey.StartsWith("birthday-executive", StringComparison.OrdinalIgnoreCase)
+            ? "birthday-executive"
+            : packageKey.StartsWith("editorial-luxury", StringComparison.OrdinalIgnoreCase)
         || packageKey.StartsWith("cinematic", StringComparison.OrdinalIgnoreCase)
             ? "editorial-luxury"
             : "default";
@@ -193,7 +195,7 @@ public sealed class EfInvitationRepository(WedLinkDbContext db, TimeProvider tim
                          join invitation in db.Invitations.AsNoTracking() on order.OrderId equals invitation.OrderId into invitations
                          from invitation in invitations.DefaultIfEmpty()
                          where order.OrderId == orderId && order.DeletedAt == null
-                         select new { order.SelectedTemplateVersionId, template.Name, version.VersionNumber, version.PackageKey, submission, invitation })
+                         select new { order.SelectedTemplateVersionId, template.Name, template.Category, version.VersionNumber, version.PackageKey, submission, invitation })
             .FirstOrDefaultAsync(cancellationToken);
         if (row is null) return null;
 
@@ -245,7 +247,7 @@ public sealed class EfInvitationRepository(WedLinkDbContext db, TimeProvider tim
             currentStatus, row.invitation?.Slug ?? string.Empty, row.invitation?.PublishedAt,
             row.invitation?.ExpiresAt, row.invitation?.PausedAt, row.invitation?.UpdatedAt,
             row.invitation?.FinalPngStorageKey is not null,
-            features, availableMedia, selectedMediaIds, reviewEvents);
+            features, availableMedia, selectedMediaIds, reviewEvents, row.Category);
     }
 
     public async Task<InvitationSaveResult> SaveAsync(int orderId, SaveInvitationInput input, DateTimeOffset now, CancellationToken cancellationToken = default)
@@ -434,7 +436,7 @@ public sealed class EfInvitationRepository(WedLinkDbContext db, TimeProvider tim
         return new PreviewInvitationData(row.template.Name, row.version.VersionNumber,
             ResolvePublicRendererKey(row.version.PackageKey), brideName, groomName,
             row.invitation.WeddingDateTimeLocal, row.invitation.TimeZoneId, row.invitation.VenueName,
-            row.invitation.VenueAddress, row.invitation.LocationUrl, customizations, features, media);
+            row.invitation.VenueAddress, row.invitation.LocationUrl, customizations, features, media, row.template.Category);
     }
 
     public async Task<bool> AddReviewEventAsync(string tokenHash, DateTimeOffset now, string action, string? comment, CancellationToken cancellationToken = default)

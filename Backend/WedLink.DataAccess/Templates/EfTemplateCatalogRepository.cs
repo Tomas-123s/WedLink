@@ -12,7 +12,7 @@ public sealed class EfTemplateCatalogRepository(WedLinkDbContext dbContext)
     {
         var activeTemplates = await dbContext.Templates.AsNoTracking()
             .Where(t => t.IsActive && dbContext.TemplateVersions.Any(v => v.TemplateId == t.TemplateId && v.IsActive))
-            .OrderBy(t => t.Name).Select(t => new { t.TemplateId, t.Name, t.Description, t.PreviewImageReference, t.CurrentPrice })
+            .OrderBy(t => t.Category).ThenBy(t => t.Name).Select(t => new { t.TemplateId, t.Name, t.Description, t.PreviewImageReference, t.CurrentPrice, t.Category })
             .ToListAsync(cancellationToken);
         var templateIds = activeTemplates.Select(t => t.TemplateId).ToArray();
         var versions = await dbContext.TemplateVersions.AsNoTracking()
@@ -32,7 +32,7 @@ public sealed class EfTemplateCatalogRepository(WedLinkDbContext dbContext)
             return new PublicTemplateData(t.TemplateId, t.Name, t.Description, t.PreviewImageReference,
                 version.VersionNumber, features.Where(f => f.TemplateVersionId == version.TemplateVersionId)
                     .Select(f => new PublicTemplateFeatureData(f.Key, f.Name, f.Description, f.MaximumCount, f.MaximumFileSizeMb)).ToArray(),
-                t.CurrentPrice);
+                t.CurrentPrice, t.Category);
         }).ToArray();
     }
 
@@ -106,7 +106,8 @@ public sealed class EfTemplateCatalogRepository(WedLinkDbContext dbContext)
             template.CreatedAt,
             template.UpdatedAt,
             versionDetails,
-            template.CurrentPrice);
+            template.CurrentPrice,
+            template.Category);
     }
 
     public async Task<TemplateData> CreateTemplateAsync(
@@ -119,6 +120,7 @@ public sealed class EfTemplateCatalogRepository(WedLinkDbContext dbContext)
             Name = input.Name,
             Description = input.Description,
             PreviewImageReference = input.PreviewImageReference,
+            Category = input.Category,
             CurrentPrice = input.CurrentPrice,
             IsActive = true,
             CreatedAt = createdAt
@@ -147,6 +149,7 @@ public sealed class EfTemplateCatalogRepository(WedLinkDbContext dbContext)
         template.Name = input.Name;
         template.Description = input.Description;
         template.PreviewImageReference = input.PreviewImageReference;
+        template.Category = input.Category;
         template.CurrentPrice = input.CurrentPrice;
         template.UpdatedAt = updatedAt;
 
@@ -472,7 +475,8 @@ public sealed class EfTemplateCatalogRepository(WedLinkDbContext dbContext)
                 version.CreatedAt,
                 [],
                 [])).ToList(),
-            template.CurrentPrice);
+            template.CurrentPrice,
+            template.Category);
     }
 
     private static AddOnData ToData(AddOn addOn)

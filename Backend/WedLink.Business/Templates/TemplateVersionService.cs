@@ -52,6 +52,10 @@ public sealed class TemplateVersionService(ITemplateCatalogRepository repository
         IReadOnlyList<TemplateFeatureInput> features,
         CancellationToken cancellationToken = default)
     {
+        var version = await repository.GetVersionAsync(templateVersionId, cancellationToken)
+            ?? throw new TemplateNotFoundException();
+        var template = await repository.GetTemplateAsync(version.TemplateId, cancellationToken)
+            ?? throw new TemplateNotFoundException();
         ValidateUniqueIds(features.Select(feature => feature.FeatureId));
 
         foreach (var feature in features)
@@ -69,6 +73,14 @@ public sealed class TemplateVersionService(ITemplateCatalogRepository repository
         if (features.Any(feature => !knownIds.Contains(feature.FeatureId)))
         {
             throw new TemplateValidationException("تتضمن القائمة ميزة غير معروفة.");
+        }
+
+        if (template.Category == "Birthday")
+        {
+            var prohibitedIds = knownFeatures.Where(feature => feature.Key is "rsvp" or "guest-count")
+                .Select(feature => feature.FeatureId).ToHashSet();
+            if (features.Any(feature => feature.IsEnabled && prohibitedIds.Contains(feature.FeatureId)))
+                throw new TemplateValidationException("Birthday templates cannot enable RSVP or guest-count features.");
         }
 
         if (!await repository.SetVersionFeaturesAsync(

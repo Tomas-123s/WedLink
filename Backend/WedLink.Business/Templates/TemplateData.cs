@@ -9,7 +9,8 @@ public sealed record TemplateData(
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     IReadOnlyList<TemplateVersionData> Versions,
-    decimal CurrentPrice = 0);
+    decimal CurrentPrice = 0,
+    string Category = "Wedding");
 
 public sealed record TemplateVersionData(
     int TemplateVersionId,
@@ -43,7 +44,8 @@ public sealed record TemplateInput(
     string Name,
     string? Description,
     string? PreviewImageReference,
-    decimal CurrentPrice = 0);
+    decimal CurrentPrice = 0,
+    string Category = "Wedding");
 
 public sealed record TemplateVersionInput(string VersionNumber, string PackageKey);
 
@@ -67,7 +69,7 @@ public sealed record TemplatePage(
 
 public sealed record PublicTemplateData(int TemplateId, string Name, string? Description,
     string? PreviewImageReference, string VersionNumber, IReadOnlyList<PublicTemplateFeatureData> Features,
-    decimal CurrentPrice = 0);
+    decimal CurrentPrice = 0, string Category = "Wedding");
 public sealed record PublicTemplateFeatureData(string Key, string Name, string? Description, int? MaximumCount, int? MaximumFileSizeMb);
 
 public sealed class TemplateValidationException(string message) : Exception(message)

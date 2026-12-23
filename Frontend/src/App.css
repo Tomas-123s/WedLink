@@ -115,6 +115,14 @@
   align-content: start;
 }
 
+.page-content:has(.birthday-opening) {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
 .page-card {
   width: min(100%, 720px);
   margin: 0 auto;
@@ -453,7 +461,8 @@
 }
 
 .catalog-form input:not([type='checkbox']),
-.catalog-form textarea {
+.catalog-form textarea,
+.catalog-form select {
   width: 100%;
   min-height: 42px;
   padding: 9px 11px;
@@ -781,7 +790,7 @@
 .preview-template-banner { padding: 14px 20px; border: 1px solid #d8c392; background: #f8f3e7; text-align: center; }
 .preview-template-banner .page-card__eyebrow { margin: 0; color: #735b2d; }
 .preview-template-banner>p:last-child { margin: 5px 0 0; color: #625c50; font-size: 13px; }
-.preview-template-shell { overflow: hidden; border: 1px solid #d8c392; background: #151515; }
+.preview-template-shell { overflow: clip; border: 1px solid #d8c392; background: #151515; }
 .preview-template-media-state { margin: 0; color: #735b2d; text-align: center; }
 .preview-hero { display: grid; justify-items: center; gap: 10px; padding: clamp(36px, 8vw, 84px) 24px; border: 1px solid #e7d9df; border-radius: 20px; background: linear-gradient(145deg, #fff, #f5e9ee); text-align: center; }
 .preview-hero h1 { margin: 0; color: #71495b; font-size: clamp(32px, 7vw, 58px); }
@@ -1053,6 +1062,10 @@
 .hero-invite-tag { border:0; border-radius:2px; color:#314d78; background:#e7edf6; font-size:10px; }
 .hero-art-caption { position:absolute; z-index:3; right:7%; bottom:9%; color:#314d78; font-size:11px; }
 .public-designs { padding:92px 0 105px; border-top:1px solid #e9e5dc; }
+.public-category-tabs { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0; }
+.public-category-tabs button { min-height:42px; padding:9px 18px; border:1px solid #ccd5e1; border-radius:999px; color:#314d78; background:#fff; font:inherit; cursor:pointer; }
+.public-category-tabs button[aria-pressed="true"] { border-color:#314d78; color:#fff; background:#314d78; }
+.public-category-tabs button:focus-visible { outline:3px solid #c46150; outline-offset:3px; }
 .public-section-heading h2,.public-how h2,.public-contact h2 { color:#263653; font:400 clamp(30px,4vw,46px)/1.35 Georgia,'Times New Roman',serif; }
 .public-section-heading>p,.public-how-intro>p:last-child { color:#717b8b; }
 .public-design-art { border-radius:3px 3px 0 0; background:#314d78; }

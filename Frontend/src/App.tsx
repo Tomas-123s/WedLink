@@ -7,6 +7,7 @@ import { TemplatesPage } from './features/templates/TemplatesPage'
 import { OrdersPage } from './features/orders/OrdersPage'
 import { CustomerSubmissionPage } from './features/customer-submission/CustomerSubmissionPage'
 import { InvitationPreviewPage } from './features/invitations/InvitationPreviewPage'
+import { BirthdayWishesPreviewPage } from './features/invitations/PublicInvitationTemplates'
 import { PublicInvitationPage } from './features/invitations/PublicInvitationPage'
 import { MusicLibraryPage } from './features/music/MusicLibraryPage'
 import { AdminDashboardPage } from './features/dashboard/AdminDashboardPage'
@@ -51,7 +52,7 @@ function NotFoundPage() {
 
 function App() {
   const location = useLocation()
-  const isPublicInvitation = location.pathname.startsWith('/invite/')
+  const isPublicInvitation = location.pathname.startsWith('/invite/') || location.pathname === '/__preview/birthday-wishes'
   const isPublicShowcase = location.pathname === '/' || location.pathname.startsWith('/designs/')
   const isAdminArea = location.pathname.startsWith('/admin')
   return (
@@ -83,6 +84,7 @@ function App() {
           <Route element={<PublicInvitationPage />} path="/invite/:slug" />
           <Route element={<CustomerSubmissionPage />} path="/submit" />
           <Route element={<InvitationPreviewPage />} path="/preview" />
+          {import.meta.env.DEV && <Route element={<BirthdayWishesPreviewPage />} path="/__preview/birthday-wishes" />}
           <Route element={<NotFoundPage />} path="*" />
         </Routes>
       </main>

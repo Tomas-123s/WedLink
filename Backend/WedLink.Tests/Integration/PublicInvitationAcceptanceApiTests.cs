@@ -77,6 +77,45 @@ public sealed class PublicInvitationAcceptanceApiTests
     }
 
     [Fact]
+    public async Task BirthdayInvitationUsesBirthdayRendererAndDisablesRsvp()
+    {
+        using var factory = new WedLinkApiFactory();
+        await factory.CreateDatabaseAsync();
+        await SeedInvitationsAsync(factory);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<WedLinkDbContext>();
+            var template = await db.Templates.SingleAsync();
+            template.Category = "Birthday";
+            var version = await db.TemplateVersions.SingleAsync();
+            version.PackageKey = "birthday-executive-v1";
+            db.TemplateFeatures.RemoveRange(db.TemplateFeatures);
+            db.TemplateFeatures.AddRange(
+                new TemplateFeature { TemplateVersionId = version.TemplateVersionId, FeatureId = 1, IsEnabled = true },
+                new TemplateFeature { TemplateVersionId = version.TemplateVersionId, FeatureId = 4, IsEnabled = true },
+                new TemplateFeature { TemplateVersionId = version.TemplateVersionId, FeatureId = 6, IsEnabled = true });
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        var invitationResponse = await client.GetAsync("/api/v1/public/invitations/active-share-slug");
+        Assert.Equal(HttpStatusCode.OK, invitationResponse.StatusCode);
+        using var invitation = JsonDocument.Parse(await invitationResponse.Content.ReadAsStringAsync());
+        Assert.Equal("Birthday", invitation.RootElement.GetProperty("category").GetString());
+        Assert.Equal("birthday-executive", invitation.RootElement.GetProperty("rendererKey").GetString());
+
+        var interactionsResponse = await client.GetAsync("/api/v1/public/invitations/active-share-slug/guest-interactions");
+        Assert.Equal(HttpStatusCode.OK, interactionsResponse.StatusCode);
+        using var interactions = JsonDocument.Parse(await interactionsResponse.Content.ReadAsStringAsync());
+        Assert.False(interactions.RootElement.GetProperty("rsvpEnabled").GetBoolean());
+        Assert.True(interactions.RootElement.GetProperty("messagesEnabled").GetBoolean());
+
+        var rsvpResponse = await client.PostAsJsonAsync("/api/v1/public/invitations/active-share-slug/rsvps",
+            new { response = "Yes", guestName = "Sara", accompanyingPeople = 0 });
+        Assert.Equal(HttpStatusCode.BadRequest, rsvpResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task PrivatePreviewUsesTheSameSafeRendererAsThePublishedInvitation()
     {
         using var factory = new WedLinkApiFactory();

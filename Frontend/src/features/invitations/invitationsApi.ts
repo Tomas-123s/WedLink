@@ -31,7 +31,8 @@ export interface InvitationDraft {
   musicTrackId: number | null
   templateName: string
   templateVersionNumber: string
-  rendererKey: 'editorial-luxury' | 'default'
+  rendererKey: 'editorial-luxury' | 'birthday-executive' | 'default'
+  category: 'Wedding' | 'Birthday'
   brideName: string
   groomName: string
   weddingDateTimeLocal: string | null
@@ -56,7 +57,8 @@ export interface InvitationDraft {
 export interface PreviewInvitation {
   templateName: string
   templateVersionNumber: string
-  rendererKey: 'editorial-luxury' | 'default'
+  rendererKey: 'editorial-luxury' | 'birthday-executive' | 'default'
+  category: 'Wedding' | 'Birthday'
   brideName: string
   groomName: string
   weddingDateTimeLocal: string | null
@@ -73,7 +75,8 @@ export interface PublicInvitation {
   eventEnded: boolean
   hasFinalPng: boolean
   templateName: string
-  rendererKey: 'editorial-luxury' | 'default'
+  rendererKey: 'editorial-luxury' | 'birthday-executive' | 'default'
+  category: 'Wedding' | 'Birthday'
   brideName: string
   groomName: string
   weddingDateTimeLocal: string | null

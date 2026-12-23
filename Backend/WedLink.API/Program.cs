@@ -87,6 +87,8 @@ if (builder.Environment.IsProduction())
 {
     builder.Services.AddHostedService<EditorialLuxuryTemplateSeedWorker>();
 }
+if (builder.Environment.IsProduction() || builder.Environment.IsDevelopment())
+    builder.Services.AddHostedService<BirthdayExecutiveTemplateSeedWorker>();
 builder.Services.AddScoped<IGuestRepository, EfGuestRepository>();
 builder.Services.AddScoped<GuestService>();
 builder.Services.AddScoped<IAdminDashboardRepository, EfAdminDashboardRepository>();
@@ -173,7 +175,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "WedLink.Admin";
     options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
@@ -194,7 +198,9 @@ builder.Services.AddAntiforgery(options =>
     options.HeaderName = "X-CSRF-TOKEN";
     options.Cookie.Name = "WedLink.Csrf";
     options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
     options.Cookie.SameSite = SameSiteMode.Strict;
 });
 

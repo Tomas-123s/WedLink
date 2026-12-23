@@ -5,8 +5,8 @@ using WedLink.Business.Invitations;
 namespace WedLink.API.Contracts.Invitations;
 
 public sealed record SaveInvitationRequest(
-    [Required, StringLength(150, MinimumLength = 1)] string BrideName,
-    [Required, StringLength(150, MinimumLength = 1)] string GroomName,
+    [StringLength(150)] string? BrideName,
+    [StringLength(150)] string? GroomName,
     DateTime? WeddingDateTimeLocal,
     [StringLength(100)] string? TimeZoneId,
     [StringLength(200)] string? VenueName,
@@ -15,7 +15,7 @@ public sealed record SaveInvitationRequest(
     JsonElement? Customizations,
     IReadOnlyList<int>? MediaIds)
 {
-    public SaveInvitationInput ToInput() => new(BrideName, GroomName, WeddingDateTimeLocal,
+    public SaveInvitationInput ToInput() => new(BrideName ?? string.Empty, GroomName ?? string.Empty, WeddingDateTimeLocal,
         string.IsNullOrWhiteSpace(TimeZoneId) ? "Africa/Cairo" : TimeZoneId,
         VenueName, VenueAddress, LocationUrl, Customizations?.GetRawText(), MediaIds ?? []);
 }
@@ -25,7 +25,7 @@ public sealed record InvitationMediaResponse(int MediaId, string MediaType, stri
 public sealed record PreviewReviewEventResponse(int EventId, string Source, string Action, string? Comment, string? AdminUserId, DateTimeOffset CreatedAt);
 
 public sealed record InvitationResponse(
-    int OrderId, int? InvitationId, int TemplateVersionId, int? MusicTrackId, string TemplateName, string TemplateVersionNumber, string RendererKey,
+    int OrderId, int? InvitationId, int TemplateVersionId, int? MusicTrackId, string TemplateName, string TemplateVersionNumber, string RendererKey, string Category,
     string BrideName, string GroomName, DateTime? WeddingDateTimeLocal, string TimeZoneId,
     string? VenueName, string? VenueAddress, string? LocationUrl, JsonElement? Customizations,
     string Status, string Slug, DateTimeOffset? PublishedAt, DateTimeOffset? ExpiresAt, DateTimeOffset? PausedAt,
@@ -34,7 +34,7 @@ public sealed record InvitationResponse(
     IReadOnlyList<PreviewReviewEventResponse> ReviewEvents)
 {
     public static InvitationResponse FromData(InvitationData item) => new(item.OrderId, item.InvitationId,
-        item.TemplateVersionId, item.MusicTrackId, item.TemplateName, item.TemplateVersionNumber, item.RendererKey, item.BrideName, item.GroomName,
+        item.TemplateVersionId, item.MusicTrackId, item.TemplateName, item.TemplateVersionNumber, item.RendererKey, item.Category, item.BrideName, item.GroomName,
         item.WeddingDateTimeLocal, item.TimeZoneId, item.VenueName, item.VenueAddress, item.LocationUrl,
         ParseCustomizations(item.CustomizationsJson), item.Status, item.Slug, item.PublishedAt, item.ExpiresAt, item.PausedAt, item.UpdatedAt, item.HasFinalPng,
         item.Features.Select(feature => new InvitationFeatureResponse(feature.Key, feature.Name, feature.IsEnabled, feature.MaximumCount, feature.MaximumFileSizeMb)).ToArray(),
@@ -49,7 +49,7 @@ public sealed record InvitationResponse(
     }
 }
 
-public sealed record PreviewInvitationResponse(string TemplateName, string TemplateVersionNumber, string RendererKey, string BrideName, string GroomName,
+public sealed record PreviewInvitationResponse(string TemplateName, string TemplateVersionNumber, string RendererKey, string Category, string BrideName, string GroomName,
     DateTime? WeddingDateTimeLocal, string TimeZoneId, string? VenueName, string? VenueAddress, string? LocationUrl,
     JsonElement? Customizations, IReadOnlyList<InvitationFeatureResponse> Features, IReadOnlyList<InvitationMediaResponse> Media)
 {
@@ -61,7 +61,7 @@ public sealed record PreviewInvitationResponse(string TemplateName, string Templ
             using var document = JsonDocument.Parse(item.CustomizationsJson);
             customizations = document.RootElement.Clone();
         }
-        return new(item.TemplateName, item.TemplateVersionNumber, item.RendererKey, item.BrideName, item.GroomName, item.WeddingDateTimeLocal,
+        return new(item.TemplateName, item.TemplateVersionNumber, item.RendererKey, item.Category, item.BrideName, item.GroomName, item.WeddingDateTimeLocal,
             item.TimeZoneId, item.VenueName, item.VenueAddress, item.LocationUrl, customizations,
             item.Features.Select(feature => new InvitationFeatureResponse(feature.Key, feature.Name, feature.IsEnabled, feature.MaximumCount, feature.MaximumFileSizeMb)).ToArray(),
             item.Media.Select(InvitationContractMapping.FromData).ToArray());
@@ -71,12 +71,12 @@ public sealed record PreviewInvitationResponse(string TemplateName, string Templ
 public sealed record CreatePreviewLinkResponse(string PreviewUrl, DateTimeOffset ExpiresAt);
 public sealed record PreviewReviewRequest([Required] string Action, [StringLength(2000)] string? Comment);
 public sealed record PublicInvitationMediaResponse(int MediaId, string MediaType, string OriginalFileName, string ContentType, string Url);
-public sealed record PublicInvitationResponse(bool EventEnded, bool HasFinalPng, string TemplateName, string RendererKey, string BrideName, string GroomName,
+public sealed record PublicInvitationResponse(bool EventEnded, bool HasFinalPng, string TemplateName, string RendererKey, string Category, string BrideName, string GroomName,
     DateTime? WeddingDateTimeLocal, string TimeZoneId, string? VenueName, string? VenueAddress, string? LocationUrl,
     JsonElement? Customizations, IReadOnlyList<InvitationFeatureResponse> Features, IReadOnlyList<PublicInvitationMediaResponse> Media)
 {
     public static PublicInvitationResponse FromData(PublicInvitationData item, string slug) => new(item.EventEnded, item.HasFinalPng,
-        item.TemplateName, item.RendererKey, item.BrideName, item.GroomName, item.WeddingDateTimeLocal, item.TimeZoneId, item.VenueName,
+        item.TemplateName, item.RendererKey, item.Category, item.BrideName, item.GroomName, item.WeddingDateTimeLocal, item.TimeZoneId, item.VenueName,
         item.VenueAddress, item.LocationUrl, InvitationResponse.ParseCustomizations(item.CustomizationsJson),
         item.Features.Select(feature => new InvitationFeatureResponse(feature.Key, feature.Name, feature.IsEnabled, feature.MaximumCount, feature.MaximumFileSizeMb)).ToArray(),
         item.Media.Select(media => new PublicInvitationMediaResponse(media.MediaId, media.MediaType, media.OriginalFileName,
