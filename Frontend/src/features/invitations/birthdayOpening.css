@@ -437,8 +437,8 @@
 .birthday-wishes__sparkles i:nth-child(5) { left: 35%; top: 53%; }
 .birthday-wishes__sparkles i:nth-child(6) { left: 42%; top: 58%; }
 .birthday-wishes.has-delivery .birthday-wishes__background { animation: birthday-wishes-mailbox-bounce .55s ease both; }
-.birthday-wishes__modal { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 4vh 3vw; background: rgb(4 9 20 / 80%); backdrop-filter: blur(7px); animation: birthday-wishes-modal-in .25s ease both; }
-.birthday-wishes__close { position: absolute; z-index: 12; top: 20px; right: 24px; width: 48px; height: 48px; border: 1px solid #e6bd6d; border-radius: 50%; color: #fff4db; background: #11203d; font-size: 30px; cursor: pointer; }
+.birthday-wishes__modal { position: absolute; z-index: 40; inset: 0; display: grid; place-items: center; padding: 4vh 3vw; background: rgb(4 9 20 / 80%); backdrop-filter: blur(7px); animation: birthday-wishes-modal-in .25s ease both; }
+.birthday-wishes__close { position: absolute; z-index: 41; top: max(72px, calc(env(safe-area-inset-top) + 64px)); right: 18px; width: 48px; height: 48px; border: 1px solid #e6bd6d; border-radius: 50%; color: #fff4db; background: #11203d; font-size: 30px; cursor: pointer; }
 .birthday-wishes__letter-art,
 .birthday-wishes__opened-letter { position: relative; width: min(92vw, 1040px); aspect-ratio: 16 / 9; filter: drop-shadow(0 22px 30px #0009); animation: birthday-wishes-letter-open .48s cubic-bezier(.2,.72,.2,1) both; }
 .birthday-wishes__letter-art > img,
