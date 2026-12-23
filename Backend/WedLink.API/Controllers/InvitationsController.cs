@@ -116,11 +116,12 @@ public sealed class InvitationsController(InvitationService invitations, ISubmis
             ? $"/api/v1/public/invitations/{encodedSlug}/share-image"
             : "/share-default.png";
         var shareImageUrl = new Uri(baseUri, shareImagePath).AbsoluteUri;
+        var isBirthday = invitation.Category == "Birthday";
         var title = invitation.EventEnded
-            ? "دعوة زفاف | WedLink"
-            : $"دعوة زفاف {invitation.BrideName} و{invitation.GroomName}";
+            ? isBirthday ? "دعوة عيد ميلاد | WedLink" : "دعوة زفاف | WedLink"
+            : isBirthday ? $"دعوة عيد ميلاد {invitation.BrideName}" : $"دعوة زفاف {invitation.BrideName} و{invitation.GroomName}";
         var description = invitation.EventEnded
-            ? "انتهى موعد هذه الدعوة. نتمنى للعروسين حياة مليئة بالفرح والسعادة."
+            ? isBirthday ? $"انتهى موعد عيد ميلاد {invitation.BrideName}. نتمنى له عامًا سعيدًا." : "انتهى موعد هذه الدعوة. نتمنى للعروسين حياة مليئة بالفرح والسعادة."
             : BuildShareDescription(invitation);
 
         var html = $"""
@@ -148,10 +149,12 @@ public sealed class InvitationsController(InvitationService invitations, ISubmis
         if (invitation.WeddingDateTimeLocal is DateTime weddingDate)
         {
             var formattedDate = weddingDate.ToString("dddd، d MMMM yyyy، h:mm tt", CultureInfo.GetCultureInfo("ar-EG"));
-            details.Add($"موعد الزفاف: {formattedDate}");
+            details.Add($"موعد {(invitation.Category == "Birthday" ? "عيد الميلاد" : "الزفاف")}: {formattedDate}");
         }
 
         var eventDetails = details.Count > 0 ? $" {string.Join("، ", details)}." : string.Empty;
+        if (invitation.Category == "Birthday")
+            return $"شاركونا الاحتفال بعيد ميلاد {invitation.BrideName}.{eventDetails} افتحوا الدعوة لمعرفة التفاصيل.";
         return $"شاركونا فرحة زفاف {invitation.BrideName} و{invitation.GroomName}.{eventDetails} افتحوا الدعوة لمعرفة التفاصيل وتأكيد الحضور.";
     }
 
