@@ -44,7 +44,6 @@
 
 .birthday-scene.is-active {
   z-index: 1;
-  opacity: 1;
   pointer-events: auto;
 }
 
@@ -852,8 +851,8 @@
 .birthday-closing a { display: inline-flex; margin-top: 26px; color: #ffdc8e; font-weight: 800; }
 
 @media (max-width: 640px) {
-  .birthday-scene { min-height: 100svh; transition: opacity .16s ease; }
-  .birthday-scene__image { object-position: 57% center; }
+  .birthday-scene { min-height: 100svh; transition: opacity .12s ease-out; background: #111d37; }
+  .birthday-scene__image { object-fit: contain; object-position: center; transform: none !important; transition: none; }
   .birthday-scene__shade,
   .birthday-scene__shade--office { background: linear-gradient(0deg, rgb(8 16 37 / 82%), rgb(8 16 37 / 10%) 90%); }
   .birthday-scene__copy,
@@ -868,11 +867,32 @@
   .mission-sequence__folder,
   .mission-sequence__envelope { object-fit: contain; }
   .mission-details-art__image { object-fit: contain; }
+  .mission-details-art__values { font-size: clamp(9px, 2.5vw, 12px); }
+  .mission-details-art__place { font-size: clamp(8px, 2.2vw, 11px); }
   .mission-sequence__folder { animation-duration: .55s !important; }
   .mission-sequence__envelope { animation-duration: .55s !important; animation-delay: .25s !important; }
   .mission-details-art { animation-duration: .45s !important; animation-delay: .7s !important; }
   .mission-sequence::after { animation-duration: .6s !important; animation-delay: .7s !important; }
   .mission-accept { animation-duration: .4s !important; animation-delay: 1s !important; }
+  .birthday-scene--office.is-active .little-boss__sequence { animation-duration: .4s !important; animation-delay: 0s !important; }
+  .birthday-scene--office.is-active .little-boss__chair { animation-duration: .45s !important; animation-delay: .1s !important; }
+  .birthday-scene--office.is-active .little-boss__frame-art { animation-duration: .4s !important; animation-delay: .35s !important; }
+  .birthday-scene--office.is-active .little-boss__portrait { animation-duration: .4s !important; animation-delay: .6s !important; }
+  .birthday-scene--office.is-active .little-boss__screen-art { animation-duration: .4s !important; animation-delay: .8s !important; }
+  .birthday-scene--office.is-active .little-boss__announcement { animation-duration: .4s !important; animation-delay: 1s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__world { animation-duration: .7s !important; animation-delay: 0s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__text-mask { animation-duration: .45s !important; animation-delay: .2s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__particles { animation-duration: .4s !important; animation-delay: .2s !important; }
+  .birthday-scene--countdown.is-active .countdown-display { animation: countdown-screen-arrive .55s ease both, countdown-screen-depart .5s ease 1s both; }
+  .birthday-scene--countdown.is-active .countdown-display__screen { animation-duration: .7s !important; animation-delay: .35s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__copy { animation-duration: .5s !important; animation-delay: .8s !important; }
+  .birthday-scene--wishes.is-active .birthday-wishes__delivery-scene { animation-duration: 1.4s !important; animation-delay: .1s !important; }
+  .little-boss__chair { object-fit: contain; }
+  .little-boss__art { width: 100vw; height: 56.25vw; }
+  .celebration-reveal,
+  .countdown-display { width: 100vw; height: 56.25vw; }
+  .birthday-wishes__background,
+  .birthday-wishes__delivery-scene { object-fit: contain; background: #101a35; }
   .birthday-profile { gap: 12px; padding: 12px; }
   .birthday-profile__photo { flex-basis: 88px; width: 88px; height: 88px; }
   .birthday-profile__age { font-size: 14px; }
@@ -894,10 +914,6 @@
   .mission-accept { min-height: 40px; font-size: clamp(11px, 3vw, 16px); }
   .countdown-display__unit { top: 42.4%; height: 18%; width: 13.4%; }
   .countdown-display__placeholder-cover i { top: 42.4%; height: 18%; width: 13.4%; }
-  .countdown-display__unit:nth-child(1), .countdown-display__placeholder-cover i:nth-child(1) { top: 35%; left: 37%; }
-  .countdown-display__unit:nth-child(2), .countdown-display__placeholder-cover i:nth-child(2) { top: 35%; left: 50%; }
-  .countdown-display__unit:nth-child(3), .countdown-display__placeholder-cover i:nth-child(3) { top: 53%; left: 37%; }
-  .countdown-display__unit:nth-child(4), .countdown-display__placeholder-cover i:nth-child(4) { top: 53%; left: 50%; }
   .countdown-display__unit strong { font-size: clamp(22px, 6vw, 32px); }
   .celebration-reveal__text-mask { top: 21%; left: 17%; width: 66%; height: 49%; border-radius: 18px; }
   .celebration-reveal__copy { top: 24%; left: 19%; width: 62%; height: 43%; gap: 8px; }
@@ -905,7 +921,7 @@
   .celebration-reveal__copy h2 { font-size: clamp(26px, 7vw, 40px); }
   .celebration-reveal__copy strong { font-size: clamp(13px, 3.4vw, 21px); }
   .celebration-reveal__copy span { font-size: clamp(12px, 3vw, 18px); }
-  .memories-book { top: 48%; width: 145vw; }
+  .memories-book { top: 48%; width: min(92vw, 460px); }
   .memories-scene__title { top: 7%; font-size: clamp(15px, 4vw, 24px); }
   .memories-open-prompt { bottom: 8%; }
   .memories-navigation { bottom: 5%; gap: 8px; white-space: nowrap; }
@@ -942,7 +958,7 @@
   .birthday-finale__age { top: 72.4%; left: 49%; width: 8%; height: 14%; font-size: clamp(20px, 5vw, 37px); }
   .birthday-finale__name { top: 51.5%; left: 38%; width: 30%; height: 11%; font-size: clamp(14px, 4vw, 26px); }
   .birthday-finale__wish { top: auto; right: 5%; bottom: 6%; left: 5%; width: 90%; min-height: 65px; padding: 10px 14px; border: 1px solid #e3b454; border-radius: 13px; background: linear-gradient(145deg, rgb(13 29 56 / 94%), rgb(9 20 42 / 94%)); font-size: clamp(18px, 4.8vw, 24px); line-height: 1.5; }
-  .birthday-finale__art { inset: auto; top: 50%; left: 50%; width: 177.78svh; height: 100svh; transform: translate(-50%, -50%); }
+  .birthday-finale__art { inset: auto; top: 50%; left: 50%; width: 100vw; height: 56.25vw; transform: translate(-50%, -50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
