@@ -46,6 +46,12 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [selectedMemory])
   useEffect(() => {
+    const audio = musicAudioRef.current
+    if (!birthdayMusicUrl || !audio) return
+    audio.muted = false
+    void audio.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false))
+  }, [birthdayMusicUrl])
+  useEffect(() => {
     if (activeScene !== 5) return
     setMemoriesOpen(false)
     setMemoryPage(0)
@@ -148,7 +154,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
 
   return <main className="birthday-opening" dir="rtl" aria-label="رحلة دعوة عيد الميلاد" ref={pageRef}>
     {birthdayMusicUrl && <>
-      <audio aria-hidden="true" loop onPause={() => setMusicPlaying(false)} onPlay={() => setMusicPlaying(true)} preload="none" ref={musicAudioRef} src={birthdayMusicUrl} tabIndex={-1} />
+      <audio aria-hidden="true" autoPlay loop onPause={() => setMusicPlaying(false)} onPlay={() => setMusicPlaying(true)} preload="auto" ref={musicAudioRef} src={birthdayMusicUrl} tabIndex={-1} />
       <button aria-pressed={musicPlaying} className="birthday-music-toggle" onClick={toggleBirthdayMusic} type="button">{musicPlaying ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى'} <span aria-hidden="true">{musicPlaying ? 'Ⅱ' : '♫'}</span></button>
     </>}
     <div className="birthday-story">
