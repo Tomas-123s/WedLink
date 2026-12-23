@@ -17,6 +17,8 @@
   height: 800vh;
 }
 
+.birthday-story__scroll-stop { display: none; }
+
 .birthday-story__stage {
   position: sticky;
   top: 0;
@@ -224,11 +226,12 @@
   overflow: hidden;
   padding-inline: 1%;
   overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .mission-details-art__date { top: 43.5%; left: 38.5%; width: 17.4%; height: 6.2%; }
 .mission-details-art__time { top: 55.4%; left: 38.1%; width: 17.8%; height: 6.2%; }
-.mission-details-art__place { top: 67.3%; left: 37.5%; width: 18.4%; height: 7.2%; font-size: clamp(10px, 1.12vw, 18px); }
+.mission-details-art__place { top: 67.3%; left: 30.5%; width: 25.2%; height: 7.2%; font-size: clamp(10px, 1.12vw, 18px); }
 
 .mission-details-art__actions {
   position: absolute;
@@ -855,6 +858,8 @@
 .birthday-closing a { display: inline-flex; margin-top: 26px; color: #ffdc8e; font-weight: 800; }
 
 @media (max-width: 640px) {
+  .birthday-story { height: 1045vh; }
+  .birthday-story__scroll-stop { position: absolute; left: 0; display: block; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
   .birthday-scene { min-height: 100svh; transition: opacity .42s cubic-bezier(.22,.68,.23,1); background: #111d37; }
   .birthday-scene__image { object-fit: contain; object-position: center; transform: none !important; transition: none; }
   .birthday-scene::before { position: absolute; z-index: 0; inset: -16px; background-position: center; background-size: cover; content: ''; filter: blur(14px) brightness(.48); opacity: .76; }
@@ -879,26 +884,24 @@
   .mission-sequence__folder,
   .mission-sequence__envelope { object-fit: contain; }
   .mission-details-art__image { object-fit: contain; }
-  .mission-details-art__values { font-size: clamp(9px, 2.5vw, 12px); }
-  .mission-details-art__place { font-size: clamp(8px, 2.2vw, 11px); }
-  .mission-sequence__folder { animation-duration: 1.15s !important; }
-  .mission-sequence__envelope { animation-duration: 1.35s !important; animation-delay: 1s !important; }
-  .mission-details-art { animation-duration: .8s !important; animation-delay: 2.15s !important; }
-  .mission-sequence::after { animation-duration: 1s !important; animation-delay: 2.1s !important; }
-  .mission-accept { animation-duration: .55s !important; animation-delay: 2.75s !important; }
-  .birthday-scene--office.is-active .little-boss__sequence { animation-duration: .6s !important; animation-delay: 0s !important; }
-  .birthday-scene--office.is-active .little-boss__chair { animation-duration: .8s !important; animation-delay: .2s !important; }
-  .birthday-scene--office.is-active .little-boss__frame-art { animation-duration: .7s !important; animation-delay: .75s !important; }
-  .birthday-scene--office.is-active .little-boss__portrait { animation-duration: .7s !important; animation-delay: 1.25s !important; }
-  .birthday-scene--office.is-active .little-boss__screen-art { animation-duration: .7s !important; animation-delay: 1.8s !important; }
-  .birthday-scene--office.is-active .little-boss__announcement { animation-duration: .6s !important; animation-delay: 2.35s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__world { animation-duration: 1.2s !important; animation-delay: .2s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__text-mask { animation-duration: .7s !important; animation-delay: 1.15s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__particles { animation-duration: .6s !important; animation-delay: 1s !important; }
-  .birthday-scene--countdown.is-active .countdown-display { animation: countdown-screen-arrive .8s ease both, countdown-screen-depart .7s ease 1.65s both; }
-  .birthday-scene--countdown.is-active .countdown-display__screen { animation-duration: 1s !important; animation-delay: .9s !important; }
-  .birthday-scene--countdown.is-active .celebration-reveal__copy { animation-duration: .7s !important; animation-delay: 1.7s !important; }
-  .birthday-scene--wishes.is-active .birthday-wishes__delivery-scene { animation-duration: 3.6s !important; animation-delay: .2s !important; }
+  .mission-sequence__folder { animation-duration: 1.5s !important; }
+  .mission-sequence__envelope { animation-duration: 1.6s !important; animation-delay: 1.2s !important; }
+  .mission-details-art { animation-duration: .95s !important; animation-delay: 2.7s !important; }
+  .mission-sequence::after { animation-duration: 1.2s !important; animation-delay: 2.65s !important; }
+  .mission-accept { animation-duration: .65s !important; animation-delay: 3.4s !important; }
+  .birthday-scene--office.is-active .little-boss__sequence { animation-duration: .7s !important; animation-delay: 0s !important; }
+  .birthday-scene--office.is-active .little-boss__chair { animation-duration: 1s !important; animation-delay: .25s !important; }
+  .birthday-scene--office.is-active .little-boss__frame-art { animation-duration: .8s !important; animation-delay: 1.1s !important; }
+  .birthday-scene--office.is-active .little-boss__portrait { animation-duration: .75s !important; animation-delay: 1.9s !important; }
+  .birthday-scene--office.is-active .little-boss__screen-art { animation-duration: .9s !important; animation-delay: 2.65s !important; }
+  .birthday-scene--office.is-active .little-boss__announcement { animation-duration: .8s !important; animation-delay: 3.55s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__world { animation-duration: 1.5s !important; animation-delay: .25s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__text-mask { animation-duration: .8s !important; animation-delay: 1.5s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__particles { animation-duration: .75s !important; animation-delay: 1.4s !important; }
+  .birthday-scene--countdown.is-active .countdown-display { animation: countdown-screen-arrive .9s ease both, countdown-screen-depart .8s ease 2.25s both; }
+  .birthday-scene--countdown.is-active .countdown-display__screen { animation-duration: 1.2s !important; animation-delay: 1.1s !important; }
+  .birthday-scene--countdown.is-active .celebration-reveal__copy { animation-duration: .8s !important; animation-delay: 2.45s !important; }
+  .birthday-scene--wishes.is-active .birthday-wishes__delivery-scene { animation-duration: 4.2s !important; animation-delay: .2s !important; }
   .little-boss__chair { object-fit: contain; }
   .little-boss__art { width: 100vw; height: 56.25vw; }
   .celebration-reveal,
@@ -919,10 +922,10 @@
   .little-boss__announcement p { font-size: clamp(12px, 3vw, 20px); }
   .little-boss__announcement h2 { font-size: clamp(18px, 5.2vw, 34px); }
   .little-boss__announcement span { font-size: clamp(11px, 2.8vw, 18px); }
-  .mission-details-art__values { font-size: clamp(14px, 3vw, 20px); }
+  .mission-details-art__values { font-size: clamp(8px, 1.9vw, 10px); }
   .mission-details-art__date { top: 43.5%; left: 37.5%; width: 19%; }
   .mission-details-art__time { top: 55.4%; left: 37%; width: 20%; }
-  .mission-details-art__place { top: 67.3%; left: 36.3%; width: 21%; font-size: clamp(12px, 2.5vw, 17px); }
+  .mission-details-art__place { top: 67.3%; left: 30.5%; width: 25.2%; font-size: clamp(7px, 1.7vw, 9px); }
   .mission-details-art__actions { right: 24%; bottom: 3.8%; left: 24%; }
   .mission-accept { min-height: 40px; font-size: clamp(11px, 3vw, 16px); }
   .countdown-display__unit { top: 42.4%; height: 18%; width: 13.4%; }

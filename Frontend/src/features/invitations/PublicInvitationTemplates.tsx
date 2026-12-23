@@ -71,12 +71,18 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
     if (!story) return
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const mobileViewport = window.matchMedia('(max-width: 640px)')
+    const root = document.documentElement
+    const previousSnapType = root.style.scrollSnapType
+    const syncScrollSnap = () => { root.style.scrollSnapType = mobileViewport.matches ? 'y mandatory' : previousSnapType }
+    syncScrollSnap()
     let frame = 0
     const updateStory = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const start = story.getBoundingClientRect().top + window.scrollY
-        const progress = Math.max(0, Math.min(7, (window.scrollY - start) / Math.max(1, window.innerHeight)))
+        const sceneDistance = Math.max(1, (story.offsetHeight - window.innerHeight) / 7)
+        const progress = Math.max(0, Math.min(7, (window.scrollY - start) / Math.max(1, sceneDistance)))
         const segment = Math.min(6, Math.floor(progress))
         const fraction = progress >= 7 ? 1 : progress - segment
         const nextScene = progress >= 7 ? 7 : segment + 1
@@ -86,14 +92,16 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
         setActiveScene((current) => current === selectedScene ? current : selectedScene)
       })
     }
+    const onResize = () => { syncScrollSnap(); updateStory() }
     updateStory()
     window.addEventListener('scroll', updateStory, { passive: true })
-    window.addEventListener('resize', updateStory)
+    window.addEventListener('resize', onResize)
     reducedMotion.addEventListener('change', updateStory)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', updateStory)
-      window.removeEventListener('resize', updateStory)
+      window.removeEventListener('resize', onResize)
+      root.style.scrollSnapType = previousSnapType
       reducedMotion.removeEventListener('change', updateStory)
     }
   }, [])
@@ -102,8 +110,10 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     if (birthdayMusicUrl && musicAudioRef.current) {
       void musicAudioRef.current.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false))
     }
+    const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
+    const sceneDistance = story ? Math.max(1, (story.offsetHeight - window.innerHeight) / 7) : window.innerHeight
     window.scrollTo({
-      top: window.scrollY + window.innerHeight,
+      top: window.scrollY + sceneDistance,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     })
   }
@@ -111,8 +121,8 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
   function continueToCountdown() {
     const story = pageRef.current?.querySelector<HTMLElement>('.birthday-story')
     if (!story) return
-    const top = story.getBoundingClientRect().top + window.scrollY + window.innerHeight * 4
-    window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    const sceneDistance = Math.max(1, (story.offsetHeight - window.innerHeight) / 7)
+    window.scrollTo({ top: story.getBoundingClientRect().top + window.scrollY + sceneDistance * 4, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
   function toggleBirthdayMusic() {
@@ -269,6 +279,7 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
       <span className="birthday-scene__number" aria-hidden="true">08 / 08</span>
     </section>
     </div>
+    {Array.from({ length: 8 }, (_, index) => <span aria-hidden="true" className="birthday-story__scroll-stop" key={index} style={{ top: `${index * 135}vh` }} />)}
     </div>
   </main>
 }
