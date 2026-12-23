@@ -52,6 +52,23 @@ export function BirthdayExecutiveTemplate({ item, slug, guests, guestLoadError, 
     void audio.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false))
   }, [birthdayMusicUrl])
   useEffect(() => {
+    const page = pageRef.current
+    const audio = musicAudioRef.current
+    if (!page || !birthdayMusicUrl || !audio) return
+    const startFromFirstInteraction = (event: Event) => {
+      if ((event.target as HTMLElement | null)?.closest('.birthday-music-toggle')) return
+      if (!audio.paused) return
+      audio.muted = false
+      void audio.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false))
+    }
+    page.addEventListener('pointerdown', startFromFirstInteraction)
+    page.addEventListener('keydown', startFromFirstInteraction)
+    return () => {
+      page.removeEventListener('pointerdown', startFromFirstInteraction)
+      page.removeEventListener('keydown', startFromFirstInteraction)
+    }
+  }, [birthdayMusicUrl])
+  useEffect(() => {
     if (activeScene !== 5) return
     setMemoriesOpen(false)
     setMemoryPage(0)
